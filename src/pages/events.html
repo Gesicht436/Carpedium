@@ -1,0 +1,28 @@
+---
+title: Events
+description: Upcoming, ongoing and earlier Cultural Section events.
+nav: events
+scripts: events
+---
+<section class="page-hero">
+  <div class="decor" aria-hidden="true">
+    <span class="ghost">EVENTS</span>
+    <svg class="scribble sc-a" viewBox="0 0 200 200"><path d="M40 40 C 120 0, 200 60, 170 120 C 150 160, 100 170, 70 150"/><path d="M70 150 L 106 140 M70 150 L 90 180"/></svg>
+    <svg class="scribble sc-b" viewBox="0 0 200 200"><path d="M20 40 C 70 10, 90 70, 40 100 C 0 125, 60 160, 150 140"/><path d="M150 140 L 118 116 M150 140 L 122 168"/></svg>
+  </div>
+  <div class="wrap">
+    <span class="sticker">Shows & sessions</span>
+    <h1 class="display"><span class="hash">#</span>Events</h1>
+    <p class="lead">Open mics, readings, nights and festivals. See what is live right now, what is coming next and what you missed.</p>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="ev-title">
+  <div class="wrap">
+    <h2 class="sr-only" id="ev-title">Events</h2>
+    <div class="chips" id="event-tabs" role="navigation" aria-label="Event categories"></div>
+    <div id="events-root" data-view="all" aria-live="polite"><div class="ev-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></div>
+  </div>
+</section>
+
+{{> cta}}

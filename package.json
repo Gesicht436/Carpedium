@@ -1,0 +1,16 @@
+{
+  "name": "cultural-section",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "build": "node scripts/build.js",
+    "test": "node --test test/core.test.js test/member.test.js",
+    "check:fold": "node scripts/fold-check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.1"
+  }
+}

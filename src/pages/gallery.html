@@ -1,0 +1,29 @@
+---
+title: Gallery
+description: Photos from Cultural Section performances, rehearsals and celebrations.
+nav: gallery
+scripts: gallery
+---
+<section class="page-hero">
+  <div class="decor" aria-hidden="true">
+    <span class="ghost">MOMENTS</span>
+    <svg class="scribble sc-a" viewBox="0 0 200 200"><path d="M40 40 C 120 0, 200 60, 170 120 C 150 160, 100 170, 70 150"/><path d="M70 150 L 106 140 M70 150 L 90 180"/></svg>
+    <svg class="scribble sc-b" viewBox="0 0 200 200"><path d="M20 40 C 70 10, 90 70, 40 100 C 0 125, 60 160, 150 140"/><path d="M150 140 L 118 116 M150 140 L 122 168"/></svg>
+  </div>
+  <div class="wrap">
+    <span class="sticker">Captured live</span>
+    <h1 class="display"><span class="hash">#</span>Gallery</h1>
+    <p class="lead">Performances, rehearsals, celebrations and everything in between. Tap any photo to see it full size.</p>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="g-title">
+  <div class="wrap">
+    <h2 class="sr-only" id="g-title">Photos</h2>
+    <div class="chips" id="gal-filters" role="group" aria-label="Filter photos by category" hidden></div>
+    <p class="sr-only" id="gal-status" aria-live="polite"></p>
+    <div class="gal" id="gal"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  </div>
+</section>
+
+{{> cta}}
