@@ -21,7 +21,7 @@ try { ({ chromium } = require('playwright')); } catch { console.error('Playwrigh
 
 const VIEWPORTS = [['laptop', 1366, 650], ['desktop', 1440, 800], ['tablet', 820, 1100], ['phone', 390, 700]];
 const PAGES = ['/', '/about', '/events', '/events/upcoming', '/events/ongoing', '/events/earlier', '/gallery', '/teams', '/code-of-conduct', '/join', '/privacy'];
-const CONTENT = '.ev, .member, .team-head, .gal figure, .rule, .chapter, .join-card, .gate, .doc h2, .nextup, .pill-card, .empty';
+const CONTENT = '.ev, .member, .team-head, .gal figure, .rule, .chapter, .join-card, .gate, .doc h2, .nextup, .pill-card, .scroll-banner, .empty';
 const LIMIT = 0.6;
 
 (async () => {

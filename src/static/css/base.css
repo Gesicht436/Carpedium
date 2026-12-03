@@ -1,17 +1,18 @@
-/* Cultural Section — palette pulled from the phoenix logo */
+/* Cultural Section — Carpe Diem palette (shared base for public and bare layouts) */
 :root {
-  --crimson: #C1112F;
-  --crimson-deep: #930C24;
-  --maroon: #3A0611;
-  --saffron: #FFB320;
-  --flame: #F2701F;
-  --magenta: #B8186E;
-  --green: #1D7A3C;
-  --lavender: #CDB9E8;
-  --lav-soft: #F5F0FA;
-  --ink: #170A0F;
-  --muted: #5E4B54;
-  --line: #E4D9EC;
+  --crimson: #C81045;
+  --crimson-deep: #9E0C36;
+  --maroon: #3A161E;
+  --saffron: #F4A33B;
+  --flame: #F07832;
+  --magenta: #E51B45;
+  --green: #087A42;
+  --forest: #155B37;
+  --lavender: #A66BC0;
+  --lav-soft: #F6DCE5;
+  --ink: #222222;
+  --muted: #5A4740;
+  --line: #E9A6B9;
   --display: "Archivo", "Arial Black", sans-serif;
   --body: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r-lg: 28px;
@@ -48,7 +49,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea 
   border: 1.5px solid var(--line); background: #fff; color: var(--ink);
   transition: border-color .2s, box-shadow .2s;
 }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--crimson); box-shadow: 0 0 0 4px rgba(193, 17, 47, .16); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--crimson); box-shadow: 0 0 0 4px rgba(200, 16, 69, .18); }
 textarea { min-height: 120px; resize: vertical; }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; accent-color: var(--crimson); }
 

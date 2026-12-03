@@ -72,4 +72,9 @@
 .imgprev.small img { width: 96px; aspect-ratio: 1; }
 .member-row { grid-template-columns: 2fr 1fr auto; }
 .item > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.ev-photos-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
+.ev-photo-row { display: grid; gap: 8px; padding: 10px; background: var(--lav-soft); border-radius: var(--r-md); border: 1.5px solid var(--line); }
+.ev-photo-row img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; }
+.ev-photo-meta { display: grid; gap: 6px; }
+.ev-photo-meta input { min-height: 38px !important; padding: 6px 10px !important; font-size: 13px; }
 @media (max-width: 700px) { .frow, .member-row { grid-template-columns: 1fr; } }

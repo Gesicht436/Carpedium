@@ -129,7 +129,10 @@
         h('ul', { class: 'meta' },
           h('li', {}, CS.icon('clock'), h('span', { text: CS.fmtWhen(ev) })),
           ev.venue ? h('li', {}, CS.icon('pin'), h('span', { text: ev.venue })) : null),
-        h('div', { class: 'ev-foot' }, h('span', { class: 'count', text: CS.countdown(ev) }), h('span', { class: 'go', text: 'Details →' }))));
+        h('div', { class: 'ev-foot' },
+          h('span', { class: 'count', text: CS.countdown(ev) }),
+          ev.photos?.length ? h('span', { class: 'ev-phcount', text: `${ev.photos.length} photo${ev.photos.length === 1 ? '' : 's'}` }) : null,
+          h('span', { class: 'go', text: 'Details →' }))));
     return card;
   };
 
@@ -156,6 +159,12 @@
           h('li', {}, CS.icon('cal'), h('span', { text: CS.fmtWhen(ev) })),
           ev.venue ? h('li', {}, CS.icon('pin'), h('span', { text: ev.venue })) : null),
         ev.description ? h('p', { class: 'desc', text: ev.description }) : null,
+        ev.photos?.length ? h('div', { class: 'ev-gal' },
+          h('h3', { class: 'ev-gal-h', text: `Event photos (${ev.photos.length})` }),
+          h('div', { class: 'ev-gal-grid' }, ev.photos.map((p, i) =>
+            h('button', { type: 'button', class: 'ev-gal-btn', 'aria-label': `Open photo${p.caption ? ': ' + p.caption : ` ${i + 1}`}`, on: { click: () => CS.openLightbox(ev.photos, i) } },
+              CS.img(p.src, { alt: p.caption || ev.title }),
+              p.caption ? h('span', { class: 'ev-gal-cap', text: p.caption }) : null)))) : null,
         h('div', { class: 'modal-actions' },
           ev.formId && ev.status !== 'earlier' ? h('a', { class: 'btn btn-crimson', href: `/form?f=${encodeURIComponent(ev.formId)}`, text: 'Register →' }) : null,
           h('button', { class: 'btn btn-line', type: 'button', text: 'Close', on: { click: () => modal.close() } })))));
@@ -210,10 +219,27 @@
   const header = document.querySelector('.site-header');
   if (header) {
     const btn = header.querySelector('.menu-btn');
-    const set = open => { header.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); };
+    const dds = [...header.querySelectorAll('.nav-dd')];
+    const closeDds = () => dds.forEach(dd => {
+      dd.classList.remove('open');
+      dd.querySelector('.dd-btn')?.setAttribute('aria-expanded', 'false');
+    });
+    for (const dd of dds) {
+      const db = dd.querySelector('.dd-btn');
+      if (!db) continue;
+      db.addEventListener('click', e => {
+        e.stopPropagation();
+        const open = !dd.classList.contains('open');
+        closeDds();
+        dd.classList.toggle('open', open);
+        db.setAttribute('aria-expanded', String(open));
+      });
+    }
+    const set = open => { header.classList.toggle('open', open); if (!open) closeDds(); btn.setAttribute('aria-expanded', open); btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); };
     btn.addEventListener('click', () => set(!header.classList.contains('open')));
     header.querySelectorAll('.links a').forEach(a => a.addEventListener('click', () => set(false)));
-    addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+    document.addEventListener('click', e => { if (!header.contains(e.target)) closeDds(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') { set(false); closeDds(); } });
     const onScroll = () => header.classList.toggle('scrolled', scrollY > 8);
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
   }

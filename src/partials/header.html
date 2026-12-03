@@ -6,16 +6,24 @@
     </a>
     <nav class="links" id="site-nav" aria-label="Main">
       <a href="/about" data-nav="about">About</a>
-      <a href="/events" data-nav="events">Events</a>
+      <div class="nav-dd">
+        <a href="/events" data-nav="events">Events</a>
+        <button class="dd-btn" type="button" aria-expanded="false" aria-label="Events submenu">▾</button>
+        <div class="dd-menu" role="group" aria-label="Event categories">
+          <a href="/events">All events</a>
+          <a href="/events/upcoming">Upcoming</a>
+          <a href="/events/ongoing">Happening now</a>
+          <a href="/events/earlier">Earlier events</a>
+        </div>
+      </div>
       <a href="/gallery" data-nav="gallery">Gallery</a>
       <a href="/teams" data-nav="teams">Teams</a>
-      <a href="/sponsors" data-nav="sponsors">Sponsors</a>
       <a href="/code-of-conduct" data-nav="conduct">Code of conduct</a>
       <a class="me" id="nav-me" href="/me" data-nav="me" hidden></a>
       <a class="btn btn-saffron join" id="nav-join" href="/join">Join / Sign in</a>
     </nav>
-    <a class="brand-cs" href="/" aria-label="Carpe Diem — home. The Cultural Section, IIT Patna">
-      <img src="/logo.jpg" alt="The Cultural Section emblem" width="56" height="56">
+    <a class="brand-cs" href="/" aria-label="Carpe Diem — home. Cultural Section, IIT Patna">
+      <img src="/logo.jpg" alt="Cultural Section emblem" width="56" height="56">
     </a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span></span><span></span><span></span></button>
   </div>

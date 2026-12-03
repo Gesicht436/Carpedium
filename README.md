@@ -29,6 +29,7 @@ Environment variables
 | Name | Purpose |
 |------|---------|
 | `ADMIN_USER` / `ADMIN_PASSWORD` | owner login (≥ 10 chars). In production the server refuses to log in without a non-default password. Locally, if unset, a random password is printed once on first start. |
+| `ADMIN_TOTP_SECRET` | optional Base32 TOTP secret to enforce 2FA on the env owner account (admins can also enable 2FA per user in `/console` → *My account*). |
 | `DATABASE_URL` | Postgres (Neon). Required on Vercel; optional locally. |
 | `DATA_DIR` | local file store location (default `./data`) |
 | `SITE_TZ_OFFSET_MIN` | club timezone offset used for event status (default `330` = IST) |
@@ -81,11 +82,11 @@ Not signed in → one screen with the Google button and three trust lines. Signe
 
 Permissions per user: forms, responses, connections, news, photos, events, teams, users. Owner can add editors with a subset.
 
-- **Events** — title, category, start/end (club local time), venue, image, registration form. Status is computed; "override" pins it.
+- **Events** — title, category, start/end (club local time), venue, cover image, attached event photos (shown in the event modal and lightbox when visitors click the card), festival week/tier metadata for the landing schedule, optional capacity, registration form. Status is computed; "override" pins it. Run `DATABASE_URL=... node scripts/seed-carpe-diem.js` once to import the December 12–27 Carpe Diem schedule into an existing database.
 - **Gallery** — upload (auto-resized), caption, category, order.
 - **Teams** — create teams, add members with photo/role/bio/Instagram/LinkedIn, reorder.
 - **Members** (new permission `members`) — everyone who signed in, search, profile + consent record, CSV export, delete. Responses and CSV/Sheets rows now carry `Member` and `Member email` columns.
-- **Forms, responses, Sheets/Excel export, announcements, users** — as before.
+- **Forms, responses, Sheets/Excel export, announcements, users, 2FA** — per-user TOTP 2FA under *My account* (managers with `users` permission can reset a teammate's 2FA).
 
 ## Security model
 
@@ -103,7 +104,7 @@ Permissions per user: forms, responses, connections, news, photos, events, teams
 
 India's DPDP Act 2023 and the Rules notified in November 2025 (most duties phase in around mid-2027; verify against the official text) call for a clear notice, purpose limitation, deletion once the purpose ends, and verifiable parental consent for minors. This build: shows a notice before collecting, collects only the fields the form uses (birthday/gender/phone optional), records consent per submission, offers self-service deletion, and admits adults only. Still to do by the club: review `/privacy`, set `CLUB_CONTACT_EMAIL`, decide a retention period for inactive members, and remove copies from any Google Sheet when someone asks (a deleted account cannot recall rows already pushed there).
 
-Known limits: no 2FA; the Google script is allowed on every page by the CSP (limited to `accounts.google.com/gsi/client`); member lookups by email in the admin list scan all members (fine for a club, add an index if you pass a few thousand); photos live in Postgres as base64 on Vercel (fine for a club-sized gallery, move to object storage if it grows); public API responses are cached ~30 s; demo events/teams are seeded only for the local file store.
+Known limits: the Google script is allowed on every page by the CSP (limited to `accounts.google.com/gsi/client`); member lookups by email in the admin list scan all members (fine for a club, add an index if you pass a few thousand); photos live in Postgres as base64 on Vercel (fine for a club-sized gallery, move to object storage if it grows); demo teams and sample earlier events are seeded only for the local file store.
 
 ## Deploy on Vercel
 

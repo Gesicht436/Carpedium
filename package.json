@@ -12,5 +12,8 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
   }
 }

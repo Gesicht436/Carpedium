@@ -4,11 +4,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { computedStatus, present, sortEvents, toMs } = require('../lib/events');
-const { checkNewPassword, httpsUrl, imageSrc, cleanTeam } = require('../lib/validate');
+const { checkNewPassword, httpsUrl, imageSrc, cleanTeam, cleanEvent } = require('../lib/validate');
 const { sheetCell } = require('../lib/sheets');
 const { hashPassword, checkPassword, checkOrigin, safeEq } = require('../lib/auth');
 const { CSP } = require('../lib/http');
 const { checkCsp, frontMatter } = require('../scripts/build');
+const TOTP = require('../lib/totp');
+const { seedCarpeDiem } = require('../scripts/seed-carpe-diem');
 
 test('event status is computed from IST wall-clock dates', () => {
   const now = toMs('2026-12-05T18:30');
@@ -84,11 +86,80 @@ test('build-time CSP guard catches inline code', () => {
   assert.deepEqual(frontMatter('---\ntitle: A\n---\nbody').meta, { title: 'A' });
 });
 
-test('build output passes and has every page', () => {
+test('build output passes and has every page, header links and site.json tokens', () => {
   const { build } = require('../scripts/build');
   assert.ok(build() >= 14);
   const dist = path.join(__dirname, '..', 'dist');
+  const site = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'site.json'), 'utf8'));
   for (const f of ['index.html', 'about.html', 'gallery.html', 'teams.html', 'events.html', 'code-of-conduct.html', 'join.html', 'me.html', 'privacy.html', 'console.html',
     'events/upcoming.html', 'events/ongoing.html', 'events/earlier.html']) assert.ok(fs.existsSync(path.join(dist, f)), f);
+  assert.ok(!fs.existsSync(path.join(dist, 'sponsors.html')), 'sponsors page removed');
   assert.match(fs.readFileSync(path.join(dist, 'console.html'), 'utf8'), /noindex/);
+
+  const home = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const about = fs.readFileSync(path.join(dist, 'about.html'), 'utf8');
+  for (const html of [home, about]) {
+    assert.ok(!/\{\{site\./.test(html), 'all site.json tokens substituted');
+    assert.ok(html.includes(site.email), 'site.email present');
+    assert.ok(html.includes(site.instagram), 'site.instagram present');
+    assert.ok(html.includes(site.phone), 'site.phone present in footer');
+  }
+
+  for (const link of ['/about', '/events', '/events/upcoming', '/events/ongoing', '/events/earlier', '/gallery', '/teams', '/code-of-conduct', 'id="nav-join"', 'id="nav-me"']) {
+    assert.ok(home.includes(link), `header/nav includes ${link}`);
+  }
+  assert.ok(home.includes('Roshan') && home.includes('General Secretary, Cultural Section'));
+  assert.ok(home.includes('Week 1') && home.includes('Week 2'));
+  assert.ok(!/hariom|immersion|bs course|the cultural section/i.test(home), 'home page free of legacy references');
+  assert.ok(!/hariom|immersion|bs course|hybrid|the cultural section/i.test(about), 'about page free of legacy references');
+  assert.match(about, /href="\/about" aria-current="page"/, 'about nav link marked current');
+  const siteJs = fs.readFileSync(path.join(dist, 'js', 'site.js'), 'utf8');
+  assert.match(siteJs, /nav-join/, 'site.js manages #nav-join visibility');
+  assert.match(siteJs, /nav-me/, 'site.js manages #nav-me visibility');
+});
+
+test('cleanEvent validates photos, week, tier, icon and capacity', () => {
+  const ev = cleanEvent({
+    title: 'Awaaz-e-Mehfil',
+    start: '2026-12-12T18:00',
+    end: '2026-12-12T21:00',
+    week: 'week1',
+    tier: 'major',
+    icon: 'mic',
+    teamEvent: false,
+    capacity: 150,
+    photos: [{ src: '/img/poetry-recital.webp', caption: 'Opening night' }, { src: '/photo/0123456789ab', caption: 'Stage' }],
+  });
+  assert.equal(ev.photos.length, 2);
+  assert.equal(ev.week, 'week1');
+  assert.equal(ev.tier, 'major');
+  assert.equal(ev.capacity, 150);
+  assert.throws(() => cleanEvent({ title: 'X', start: '2026-12-12T18:00', photos: [{ src: 'https://evil.example/a.jpg' }] }), /Invalid image/);
+  assert.throws(() => cleanEvent({ title: 'X', start: '2026-12-12T18:00', week: 'week3' }), /Invalid festival week/);
+});
+
+test('TOTP generates, verifies within window and blocks same-step replay', () => {
+  const secret = TOTP.generateSecret();
+  const now = 1_765_000_000_000;
+  const { code, step } = TOTP.totpCode(secret, now);
+  assert.match(code, /^\d{6}$/);
+  assert.equal(TOTP.verifyTotp(secret, code, { now }).ok, true);
+  assert.equal(TOTP.verifyTotp(secret, code, { now: now + 30_000 }).ok, true, 'window=1 accepts previous step');
+  assert.equal(TOTP.verifyTotp(secret, code, { now, lastStep: step }).ok, false, 'same-step replay blocked');
+  assert.equal(TOTP.verifyTotp(secret, '000000', { now: now + 600_000 }).ok || TOTP.verifyTotp(secret, 'notnum', { now }).ok, false);
+  assert.match(TOTP.totpUri({ secret, account: 'owner' }), /^otpauth:\/\/totp\//);
+});
+
+test('seedCarpeDiem imports 12 festival events idempotently', async () => {
+  const docs = new Map();
+  const fakeStore = {
+    async list() { return [...docs.values()]; },
+    async put(_c, d) { docs.set(d.id, d); return d; },
+  };
+  const r1 = await seedCarpeDiem(fakeStore);
+  assert.equal(r1.added, 12);
+  assert.equal(r1.skipped, 0);
+  const r2 = await seedCarpeDiem(fakeStore);
+  assert.equal(r2.added, 0);
+  assert.equal(r2.skipped, 12);
 });

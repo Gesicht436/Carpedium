@@ -283,7 +283,7 @@
       }
     } } },
     h('div', { class: 'review' }, rows),
-    h('label', { class: 'check', for: 'consent' }, consent, h('span', {}, 'I agree to the ', h('a', { href: '/privacy', target: '_blank', rel: 'noopener', text: 'privacy notice' }), ' and consent to the Cultural Section storing these details to handle my application.')),
+    h('label', { class: 'check', for: 'consent' }, consent, h('span', {}, 'I agree to the ', h('a', { href: '/privacy', target: '_blank', rel: 'noopener', text: 'privacy notice' }), ' and consent to Cultural Section storing these details to handle my application.')),
     needAge ? h('label', { class: 'check', for: 'ageok' }, ageOk, h('span', { text: `I confirm I am ${minAge} years old or older.` })) : null,
     msg, h('div', { class: 'jactions' }, h('button', { class: 'btn btn-line btn-lg', type: 'button', text: '← Back', on: { click: () => go(-1) } }), submit));
     return card('', h('h1', { class: 'display jh', text: 'Almost there' }), h('p', { class: 'jlead', text: 'Have a quick look. You can still change anything.' }), f);

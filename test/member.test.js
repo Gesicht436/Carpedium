@@ -16,6 +16,7 @@ delete process.env.GOOGLE_ALLOWED_HD;
 
 const G = require('../lib/google');
 const M = require('../lib/members');
+const TOTP = require('../lib/totp');
 const { createServer } = require('../server');
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -216,4 +217,78 @@ test('admin Members: permission-gated, CSV neutralises formulas, deletion works'
 
   assert.equal((await a.mut('DELETE', `/api/admin/members/${row.id}`, undefined, { Origin: base })).status, 200);
   assert.equal((await a.req('GET', '/api/admin/members')).data.members.some(x => x.id === row.id), false);
+});
+
+test('admin attaches photos to an earlier event, public API serves them, and delete cleans up blobs', async () => {
+  const a = new Client();
+  const login = await a.req('POST', '/api/admin/login', { username: process.env.ADMIN_USER || 'admin', password: process.env.ADMIN_PASSWORD }, { Origin: base });
+  assert.equal(login.status, 200);
+  a.csrf = login.data.csrf;
+
+  // Tiny valid 1x1 PNG
+  const pngDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const up = await a.mut('POST', '/api/admin/upload', { dataUrl: pngDataUrl }, { Origin: base });
+  assert.equal(up.status, 200);
+  assert.match(up.data.src, /^\/photo\/[a-f0-9]{12}$/);
+
+  const created = await a.mut('POST', '/api/admin/events', {
+    title: 'Past Fest Night',
+    start: '2025-12-15T18:00',
+    end: '2025-12-15T21:00',
+    venue: 'Main Stage',
+    photos: [{ src: up.data.src, caption: 'Stage crowd' }, { src: '/img/music-guitar.webp', caption: 'Encore' }],
+  }, { Origin: base });
+  assert.equal(created.status, 200);
+
+  const pub = await new Client().req('GET', '/api/events?status=earlier');
+  const found = pub.data.events.find(e => e.id === created.data.id);
+  assert.ok(found, 'earlier event visible publicly');
+  assert.equal(found.photos.length, 2);
+  assert.equal(found.photos[0].caption, 'Stage crowd');
+
+  assert.equal((await new Client().req('GET', up.data.src)).status, 200, 'uploaded event photo served');
+
+  assert.equal((await a.mut('DELETE', `/api/admin/events/${created.data.id}`, undefined, { Origin: base })).status, 200);
+  assert.equal((await new Client().req('GET', up.data.src)).status, 404, 'uploaded event photo released on delete');
+});
+
+test('admin 2FA (TOTP): setup, enable, login challenge, replay blocked, disable', async () => {
+  const a = new Client();
+  const login = await a.req('POST', '/api/admin/login', { username: process.env.ADMIN_USER || 'admin', password: process.env.ADMIN_PASSWORD }, { Origin: base });
+  assert.equal(login.status, 200);
+  a.csrf = login.data.csrf;
+
+  const setup = await a.mut('POST', '/api/admin/me/totp/setup', {}, { Origin: base });
+  assert.equal(setup.status, 200);
+  const { secret } = setup.data;
+  const t0 = Date.now();
+  const c0 = TOTP.totpCode(secret, t0 - 30_000).code; // step S-1 (within window=1)
+  const c1 = TOTP.totpCode(secret, t0).code;          // step S
+  const c2 = TOTP.totpCode(secret, t0 + 30_000).code; // step S+1 (within window=1)
+
+  const enabled = await a.mut('POST', '/api/admin/me/totp/enable', { code: c0 }, { Origin: base });
+  assert.equal(enabled.status, 200);
+  a.csrf = enabled.data.csrf;
+
+  const b = new Client();
+  const noCode = await b.req('POST', '/api/admin/login', { username: process.env.ADMIN_USER || 'admin', password: process.env.ADMIN_PASSWORD }, { Origin: base });
+  assert.equal(noCode.status, 401);
+  assert.equal(noCode.data.requiresTotp, true);
+
+  // c0 was already used for enable (step S-1 <= S-1) -> replay blocked
+  const replay0 = await b.req('POST', '/api/admin/login', { username: process.env.ADMIN_USER || 'admin', password: process.env.ADMIN_PASSWORD, totp: c0 }, { Origin: base });
+  assert.equal(replay0.status, 401);
+
+  // step S succeeds
+  const ok = await b.req('POST', '/api/admin/login', { username: process.env.ADMIN_USER || 'admin', password: process.env.ADMIN_PASSWORD, totp: c1 }, { Origin: base });
+  assert.equal(ok.status, 200);
+  b.csrf = ok.data.csrf;
+
+  // step S replay blocked
+  const replay1 = await new Client().req('POST', '/api/admin/login', { username: process.env.ADMIN_USER || 'admin', password: process.env.ADMIN_PASSWORD, totp: c1 }, { Origin: base });
+  assert.equal(replay1.status, 401);
+
+  // step S+1 disables 2FA
+  const dis = await b.mut('POST', '/api/admin/me/totp/disable', { password: process.env.ADMIN_PASSWORD, code: c2 }, { Origin: base });
+  assert.equal(dis.status, 200);
 });

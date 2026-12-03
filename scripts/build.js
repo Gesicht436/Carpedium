@@ -75,7 +75,7 @@ function build() {
     let html = layout
       .replace('{{content}}', () => body)
       .replace(/\{\{title\}\}/g, () => esc(title))
-      .replace(/\{\{description\}\}/g, () => esc(meta.description || 'Carpe Diem — the IIT Patna cultural festival by the BS Course students and The Cultural Section. Six stages, countless talents, one vibe.'))
+      .replace(/\{\{description\}\}/g, () => esc(meta.description || 'Carpe Diem — the IIT Patna cultural festival by Cultural Section. Six stages, countless talents, one vibe.'))
       .replace('{{robots}}', () => (meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : ''))
       .replace('{{styles}}', () => styles)
       .replace('{{scripts}}', () => scripts)

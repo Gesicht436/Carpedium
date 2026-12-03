@@ -51,7 +51,7 @@ async function api(url, method = 'GET', body) {
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && url !== '/api/admin/login') { const had = !!csrf; csrf = ''; showLogin(had ? 'Session ended — please log in again.' : ''); throw new Error('Logged out'); }
-  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  if (!res.ok) { const err = new Error(data.error || 'Something went wrong'); err.data = data; throw err; }
   return data;
 }
 // run an action; show any error as a toast
@@ -62,19 +62,27 @@ const confirmAct = (msg, fn) => act(async (...a) => { if (confirm(msg)) await fn
 function showLogin(msg = '') {
   const user = h('input', { autocomplete: 'username', required: true, 'aria-label': 'Username', placeholder: 'Username' });
   const pw = h('input', { type: 'password', autocomplete: 'current-password', required: true, 'aria-label': 'Password', placeholder: 'Password' });
+  const totp = h('input', { autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 8, 'aria-label': '6-digit 2FA code', placeholder: '6-digit 2FA code' });
+  const totpWrap = h('div', { hidden: true }, totp);
   const err = h('p', { class: 'err', role: 'alert' }, msg);
   const go = h('button', { class: 'btn btn-crimson', type: 'submit' }, 'Log in');
   $('#root').replaceChildren(h('div', { class: 'login' },
     h('form', { onsubmit: async e => {
       e.preventDefault(); go.disabled = true; err.textContent = '';
       try {
-        csrf = (await api('/api/admin/login', 'POST', { username: user.value, password: pw.value })).csrf;
-        pw.value = ''; start();
-      } catch (e2) { err.textContent = e2.message; go.disabled = false; pw.select(); }
+        const body = { username: user.value, password: pw.value };
+        if (!totpWrap.hidden && totp.value.trim()) body.totp = totp.value.trim();
+        csrf = (await api('/api/admin/login', 'POST', body)).csrf;
+        pw.value = ''; totp.value = ''; start();
+      } catch (e2) {
+        err.textContent = e2.message; go.disabled = false;
+        if (e2.data?.requiresTotp) { totpWrap.hidden = false; totp.required = true; totp.focus(); totp.select(); }
+        else pw.select();
+      }
     } },
       h('img', { src: '/logo.jpg', alt: 'Cultural Section logo' }),
       h('h1', { class: 'display' }, 'Admin'),
-      user, pw, go, err,
+      user, pw, totpWrap, go, err,
       h('a', { href: '/', class: 'hint' }, '← Back to website'))));
   user.focus();
 }
@@ -412,10 +420,13 @@ const views = {
         h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'Team & roles')),
         h('p', { class: 'hint' }, 'Give other people their own login. Their role decides which tabs they see and what they can change.'),
         users.map(u => h('div', { class: 'item' },
-          h('div', {}, h('strong', {}, u.name), h('span', { class: 'chip on' }, roleOf(u.perms)), u.id === state.me.id && h('span', { class: 'chip off' }, 'You'),
+          h('div', {}, h('strong', {}, u.name), h('span', { class: 'chip on' }, roleOf(u.perms)), u.totpEnabled && h('span', { class: 'chip on' }, '2FA on'), u.id === state.me.id && h('span', { class: 'chip off' }, 'You'),
             h('small', {}, `@${u.username} · ${u.perms.map(p => PERM_LABELS[p]).join(', ')}`)),
           h('div', { class: 'actions' },
             btn('Edit', () => { slot.replaceChildren(editor(u)); slot.scrollIntoView({ behavior: 'smooth' }); }),
+            u.id !== state.me.id && u.totpEnabled && btn('Reset 2FA', confirmAct(`Reset two-factor authentication for ${u.name}? They will be logged out.`, async () => {
+              await api(`/api/admin/users/${u.id}/reset-totp`, 'POST'); toast('2FA reset'); await refresh();
+            })),
             u.id !== state.me.id && btn('Remove', confirmAct(`Remove ${u.name}? They will be logged out immediately.`, async () => {
               await api(`/api/admin/users/${u.id}`, 'DELETE'); toast('Member removed'); await refresh();
             }), 'btn-danger'))))),
@@ -463,7 +474,13 @@ const views = {
     const STATUS_LABEL = { upcoming: 'Upcoming', ongoing: 'Live now', earlier: 'Earlier' };
     const slot = h('div');
     const editor = ev => {
-      const d = { title: '', summary: '', description: '', venue: '', category: '', start: '', end: '', statusOverride: '', formId: '', image: '', ...(ev ? structuredClone(ev) : {}) };
+      const d = {
+        title: '', summary: '', description: '', venue: '', category: '', start: '', end: '',
+        statusOverride: '', formId: '', image: '', photos: [], week: '', tier: '', teamEvent: false, quote: '', icon: '', capacity: 0,
+        ...(ev ? structuredClone(ev) : {}),
+      };
+      d.photos = Array.isArray(d.photos) ? d.photos.map(p => ({ src: p.src, caption: p.caption || '' })) : [];
+
       const preview = h('div', { class: 'imgprev' });
       const drawPreview = () => preview.replaceChildren(...(d.image
         ? [h('img', { src: d.image, alt: 'Cover preview' }), btn('Remove image', () => { d.image = ''; drawPreview(); }, 'btn-danger')]
@@ -471,8 +488,39 @@ const views = {
       drawPreview();
       const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', onchange: act(async e => {
         if (!e.target.files[0]) return;
-        d.image = await uploadImage(e.target.files[0], 1600); e.target.value = ''; drawPreview(); toast('Image added — save the event to keep it');
+        d.image = await uploadImage(e.target.files[0], 1600); e.target.value = ''; drawPreview(); toast('Cover image added — save the event to keep it');
       }) });
+
+      const photosWrap = h('div', { class: 'ev-photos-edit' });
+      const drawPhotos = () => photosWrap.replaceChildren(...(d.photos.length
+        ? d.photos.map((p, i) => {
+          const move = k => () => { [d.photos[i], d.photos[i + k]] = [d.photos[i + k], d.photos[i]]; drawPhotos(); };
+          return h('div', { class: 'ev-photo-row' },
+            h('img', { src: p.src, alt: p.caption || `Event photo ${i + 1}`, loading: 'lazy' }),
+            h('div', { class: 'ev-photo-meta' },
+              h('input', { value: p.caption || '', maxlength: 200, placeholder: 'Caption (optional)', 'aria-label': `Photo ${i + 1} caption`, oninput: e => p.caption = e.target.value }),
+              h('div', { class: 'actions' },
+                i > 0 && btn('←', move(-1)),
+                i < d.photos.length - 1 && btn('→', move(1)),
+                btn('Remove', () => { d.photos.splice(i, 1); drawPhotos(); }, 'btn-danger'))));
+        })
+        : [h('span', { class: 'hint', text: 'No extra event photos yet. Add photos from past or ongoing events — visitors see them when they click the event card.' })]));
+      drawPhotos();
+      const multiInput = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', multiple: true, onchange: act(async e => {
+        const list = [...e.target.files];
+        if (!list.length) return;
+        multiInput.disabled = true;
+        try {
+          for (const f of list) {
+            if (d.photos.length >= 24) { toast('Maximum 24 photos per event', true); break; }
+            const src = await uploadImage(f, 1600);
+            d.photos.push({ src, caption: '' });
+          }
+          drawPhotos();
+          toast(`${list.length} photo${list.length > 1 ? 's' : ''} attached — click Save event to publish`);
+        } finally { e.target.value = ''; multiInput.disabled = false; }
+      }) });
+
       const hint = h('p', { class: 'hint' });
       const showHint = () => { hint.textContent = d.start ? `By its dates this event is currently: ${STATUS_LABEL[autoStatus(d)]}.` : ''; };
       const save = h('button', { class: 'btn btn-crimson', type: 'submit' }, ev ? 'Save event' : 'Create event');
@@ -486,15 +534,27 @@ const views = {
       }) },
         h('div', { class: 'bar' }, h('h2', { class: 'display' }, ev ? 'Edit event' : 'New event'), ev && btn('Cancel', () => slot.replaceChildren(editor()))),
         h('div', { class: 'grid2' },
-          h('label', { class: 'lbl wide' }, 'Title', h('input', { required: true, maxlength: 120, value: d.title, placeholder: 'e.g. Open Mic Night', oninput: e => d.title = e.target.value })),
+          h('label', { class: 'lbl wide' }, 'Title', h('input', { required: true, maxlength: 120, value: d.title, placeholder: 'e.g. Awaaz-e-Mehfil', oninput: e => d.title = e.target.value })),
           h('label', { class: 'lbl' }, 'Starts', h('input', { type: 'datetime-local', required: true, value: d.start, oninput: e => { d.start = e.target.value; showHint(); } })),
-          h('label', { class: 'lbl' }, 'Ends (optional — defaults to 2 hours)', h('input', { type: 'datetime-local', value: d.end, oninput: e => { d.end = e.target.value; showHint(); } })),
-          h('label', { class: 'lbl' }, 'Venue / platform', h('input', { maxlength: 120, value: d.venue, placeholder: 'e.g. Online · Google Meet', oninput: e => d.venue = e.target.value })),
+          h('label', { class: 'lbl' }, 'Ends (required for multi-day events; defaults to 2h)', h('input', { type: 'datetime-local', value: d.end, oninput: e => { d.end = e.target.value; showHint(); } })),
+          h('label', { class: 'lbl' }, 'Venue / platform', h('input', { maxlength: 120, value: d.venue, placeholder: 'e.g. IIT Patna Campus', oninput: e => d.venue = e.target.value })),
           h('label', { class: 'lbl' }, 'Category (optional)', h('input', { maxlength: 30, value: d.category, list: 'evcats', placeholder: 'e.g. Music', oninput: e => d.category = e.target.value }),
             h('datalist', { id: 'evcats' }, [...new Set(state.events.map(x => x.category).filter(Boolean))].map(c => h('option', { value: c })))),
+          h('label', { class: 'lbl' }, 'Festival week (landing schedule)',
+            h('select', { onchange: e => d.week = e.target.value },
+              [['', 'Standalone / not in weekly schedule tabs'], ['week1', 'Week 1 (Dec 12–18)'], ['week2', 'Week 2 (Dec 21–27)']]
+                .map(([v, t]) => h('option', { value: v, selected: (d.week || '') === v }, t)))),
+          h('label', { class: 'lbl' }, 'Schedule tier & icon',
+            h('div', { class: 'actions' },
+              h('select', { 'aria-label': 'Event tier', onchange: e => d.tier = e.target.value },
+                [['', 'Standard'], ['major', 'Major event'], ['minor', 'Minor event']].map(([v, t]) => h('option', { value: v, selected: (d.tier || '') === v }, t))),
+              h('select', { 'aria-label': 'Schedule icon', onchange: e => d.icon = e.target.value },
+                [['', 'Auto icon'], ['mic', 'Mic'], ['masks', 'Masks'], ['search', 'Scavenger'], ['camera', 'Camera'], ['diya', 'Diya'], ['fire', 'Bonfire']].map(([v, t]) => h('option', { value: v, selected: (d.icon || '') === v }, t))))),
           h('label', { class: 'lbl wide' }, 'Short summary (shown on the card, max 200)', h('input', { maxlength: 200, value: d.summary, oninput: e => d.summary = e.target.value })),
+          h('label', { class: 'lbl wide' }, 'Highlight quote (optional, shown on major schedule cards)', h('input', { maxlength: 240, value: d.quote || '', oninput: e => d.quote = e.target.value })),
           h('label', { class: 'lbl wide' }, 'Full description (shown when someone opens the event)', h('textarea', { maxlength: 4000, value: d.description, style: 'min-height:140px', oninput: e => d.description = e.target.value })),
           h('div', { class: 'lbl wide' }, 'Cover image', file, preview),
+          h('div', { class: 'lbl wide' }, 'Event photos (attached gallery shown when visitors click the event card)', multiInput, photosWrap),
           h('label', { class: 'lbl' }, 'Registration form (adds a “Register” button)',
             h('select', { onchange: e => d.formId = e.target.value },
               h('option', { value: '', selected: !d.formId }, 'None'),
@@ -502,7 +562,9 @@ const views = {
           h('label', { class: 'lbl' }, 'Status',
             h('select', { onchange: e => d.statusOverride = e.target.value },
               [['', 'Automatic from the dates (recommended)'], ['upcoming', 'Always show as Upcoming'], ['ongoing', 'Always show as Happening now'], ['earlier', 'Always show as Earlier']]
-                .map(([v, t]) => h('option', { value: v, selected: d.statusOverride === v }, t))))),
+                .map(([v, t]) => h('option', { value: v, selected: d.statusOverride === v }, t)))),
+          h('label', { class: 'lbl' }, 'Capacity (optional, 0 = unlimited)', h('input', { type: 'number', min: 0, max: 100000, value: d.capacity || 0, oninput: e => d.capacity = Number(e.target.value) || 0 })),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!d.teamEvent, onchange: e => d.teamEvent = e.target.checked }), 'Team event badge')),
         hint,
         h('div', { class: 'actions' }, save));
     };
@@ -516,6 +578,7 @@ const views = {
             h('strong', {}, ev.title),
             h('span', { class: 'chip ' + (ev.status === 'ongoing' ? 'on' : ev.status === 'upcoming' ? 'bad' : 'off') }, STATUS_LABEL[ev.status]),
             ev.statusOverride && h('span', { class: 'chip off' }, 'status pinned'),
+            ev.photos?.length ? h('span', { class: 'chip on' }, `${ev.photos.length} photo${ev.photos.length === 1 ? '' : 's'}`) : null,
             h('small', {}, `${ev.start.replace('T', ' ')}${ev.venue ? ' · ' + ev.venue : ''}`)),
           h('div', { class: 'actions' },
             btn('Edit', () => { slot.replaceChildren(editor(ev)); slot.scrollIntoView({ behavior: 'smooth' }); }),
@@ -592,11 +655,62 @@ const views = {
     const cur = h('input', { type: 'password', required: true, autocomplete: 'current-password' });
     const pw = h('input', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' });
     const pw2 = h('input', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' });
+
+    const totpSlot = h('div');
+    const drawTotp = () => {
+      if (state.me.totpEnabled) {
+        if (state.me.totpFromEnv) {
+          totpSlot.replaceChildren(
+            h('p', {}, h('span', { class: 'chip on' }, 'Enabled via ADMIN_TOTP_SECRET')),
+            h('p', { class: 'hint' }, '2FA is enforced from the server environment for the owner account.'));
+          return;
+        }
+        const dp = h('input', { type: 'password', required: true, autocomplete: 'current-password', placeholder: 'Current password' });
+        const dc = h('input', { required: true, inputmode: 'numeric', maxlength: 8, autocomplete: 'one-time-code', placeholder: '6-digit code' });
+        totpSlot.replaceChildren(
+          h('p', {}, h('span', { class: 'chip on' }, '2FA active'), ' Your login requires a 6-digit authenticator code.'),
+          h('form', { class: 'grid2', onsubmit: act(async e => {
+            e.preventDefault();
+            await api('/api/admin/me/totp/disable', 'POST', { password: dp.value, code: dc.value });
+            toast('2FA disabled'); await start();
+          }) },
+            h('label', { class: 'lbl' }, 'Password', dp),
+            h('label', { class: 'lbl' }, 'Authenticator code', dc),
+            h('div', { class: 'actions lbl wide' }, h('button', { class: 'btn btn-danger', type: 'submit' }, 'Disable 2FA'))));
+        return;
+      }
+      totpSlot.replaceChildren(
+        h('p', { class: 'hint' }, 'Protect your admin account with an authenticator app (Google Authenticator, Authy, 1Password, or Bitwarden).'),
+        btn('Set up 2FA', act(async () => {
+          const { secret, uri } = await api('/api/admin/me/totp/setup', 'POST');
+          const code = h('input', { required: true, inputmode: 'numeric', maxlength: 8, autocomplete: 'one-time-code', placeholder: '123456' });
+          totpSlot.replaceChildren(
+            h('p', { class: 'hint' }, '1. Add a new Time-based (TOTP) account in your authenticator app using this setup key:'),
+            h('div', { class: 'linkrow' },
+              h('input', { readonly: true, value: secret, 'aria-label': '2FA setup secret key', onclick: e => e.target.select() }),
+              btn('Copy key', copy(secret, 'Setup key copied')),
+              btn('Copy otpauth URI', copy(uri, 'URI copied'))),
+            h('form', { class: 'grid2', onsubmit: act(async e => {
+              e.preventDefault();
+              const r = await api('/api/admin/me/totp/enable', 'POST', { code: code.value });
+              csrf = r.csrf;
+              toast('2FA enabled'); await start();
+            }) },
+              h('label', { class: 'lbl' }, '2. Enter the 6-digit code to verify', code),
+              h('div', { class: 'actions lbl wide' }, h('button', { class: 'btn btn-crimson', type: 'submit' }, 'Verify & enable 2FA'), btn('Cancel', drawTotp))));
+          code.focus();
+        }), 'btn-crimson'));
+    };
+    drawTotp();
+
     return h('div', {},
       h('section', { class: 'card' },
         h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'My account')),
         h('p', {}, h('b', {}, state.me.name), ` · @${state.me.username} · `, h('span', { class: 'chip on' }, roleOf(state.me.perms))),
         h('p', { class: 'hint' }, 'You can: ' + state.me.perms.map(p => PERM_LABELS[p]).join(', ') + '.')),
+      h('section', { class: 'card' },
+        h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'Two-factor authentication')),
+        totpSlot),
       h('form', { class: 'card', onsubmit: act(async e => {
         e.preventDefault();
         if (pw.value !== pw2.value) throw new Error('New passwords do not match');

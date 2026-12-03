@@ -12,7 +12,8 @@
   --display: "Cinzel", Georgia, serif; --body: "Lora", Georgia, serif; --script: "Kaushan Script", "Brush Script MT", cursive;
 }
 body { background: var(--parch); }
-.display { font-stretch: 100%; font-weight: 700; line-height: 1.1; letter-spacing: .02em; }
+.display, .sticker, .ev-date, .team-count, .pill-card .num, .rule::before, .date-chip, .stat b, .ev h3, .member h3, .brand-tag { font-stretch: 100%; }
+.display { font-weight: 700; line-height: 1.1; letter-spacing: .02em; }
 .hash { display: none; }
 .sec-title .out { color: var(--crimson); -webkit-text-stroke: 0; }
 .btn { font-family: var(--body); font-weight: 600; }
@@ -33,15 +34,27 @@ body { background: var(--parch); }
 .links a:not(.btn) { border: 0; border-radius: 6px; padding: 8px 12px; font: 600 14px/1 var(--display); letter-spacing: .04em; color: var(--charcoal); }
 .links a:not(.btn):hover { background: var(--blush); color: var(--crimson); }
 .links a[aria-current=page]:not(.btn) { background: var(--crimson); color: #fff; }
+.nav-dd .dd-btn { border-color: var(--dusty); color: var(--charcoal); }
+.nav-dd .dd-btn:hover { background: var(--blush); color: var(--crimson); border-color: var(--crimson); }
+.nav-dd .dd-menu { background: var(--parch); border: 2px solid var(--crimson); box-shadow: 0 14px 28px rgba(58, 22, 30, .2); }
+.nav-dd .dd-menu a { font: 600 13.5px/1.2 var(--display); letter-spacing: .04em; color: var(--charcoal); }
+.nav-dd .dd-menu a:hover { background: var(--blush); color: var(--crimson); }
 .links .me.btn-ghost { border-color: var(--crimson); color: var(--crimson); }
 .menu-btn { border-color: var(--crimson); }
 .menu-btn span { background: var(--crimson); }
-@media (max-width: 1040px) {
+@media (max-width: 1240px) {
   .brand-cs { margin-left: auto; }
   .links { position: absolute; background: var(--parch); border-bottom: 3px solid var(--crimson); justify-content: flex-start; }
   .links a:not(.btn) { font-size: 17px; padding: 14px 18px; border: 1.5px solid var(--dusty); border-radius: 10px; background: #fff; }
+  .nav-dd .dd-menu { background: transparent; border: 0; box-shadow: none; }
+  .nav-dd .dd-menu a { font-size: 15px; padding: 11px 16px; background: var(--parch-2); }
 }
-@media (max-width: 420px) { .brand-iitp { height: 52px; padding-inline: 9px; } .brand-iitp img { height: 46px; } .brand-cs img { width: 48px; height: 48px; } }
+@media (max-width: 640px) {
+  .site-header .bar { min-height: 58px; gap: 10px; }
+  .brand-iitp { height: 46px; padding-inline: 8px; }
+  .brand-iitp img { height: 40px; }
+  .brand-cs img { width: 44px; height: 44px; }
+}
 
 /* ---------- footer ---------- */
 .foot { position: relative; margin-top: clamp(64px, 8vw, 110px); background: linear-gradient(180deg, var(--charcoal), var(--wine)); color: #fff; padding: clamp(150px, 16vw, 210px) 0 24px; }
