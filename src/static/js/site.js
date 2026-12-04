@@ -154,28 +154,40 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     }
     const [cls, label] = STATUS[ev.status] || STATUS.upcoming;
     const bits = CS.dayBits(ev.start);
+    const mediaCount = ev.photos?.length || 0;
+    const hasVideo = mediaCount > 0 && ev.photos.some(CS.isVideo);
     modal.replaceChildren(h('div', { class: 'modal-card' },
       h('button', { class: 'modal-x', type: 'button', 'aria-label': 'Close', text: '✕', on: { click: () => modal.close() } }),
-      h('div', { class: 'ev-media' },
-        ev.image ? CS.img(ev.image) : h('div', { class: 'ph', 'aria-hidden': 'true', text: ev.category || 'Event' }),
-        h('div', { class: 'ev-date' }, h('b', { text: bits.d }), h('span', { text: bits.mo })),
-        h('span', { class: `badge-s ${cls}`, style: { right: '64px' } }, ev.status === 'ongoing' ? h('i', { class: 'live-dot' }) : null, label)),
+      h('div', { class: 'modal-stage' },
+        h('div', { class: 'modal-poster' },
+          ev.image ? CS.img(ev.image, { alt: `${ev.title} poster`, eager: true }) : h('div', { class: 'ph', 'aria-hidden': 'true', text: ev.category || 'Event' })),
+        h('div', { class: 'modal-stage-meta' },
+          h('span', { class: 'modal-datechip', text: `${bits.d} ${bits.mo}` }),
+          h('span', { class: 'modal-countdown', text: CS.countdown(ev) }))),
       h('div', { class: 'modal-body' },
-        ev.category ? h('span', { class: 'ev-cat', text: ev.category }) : null,
-        h('h2', { class: 'display', text: ev.title }),
+        h('div', { class: 'modal-top' },
+          ev.category ? h('span', { class: 'ev-cat', text: ev.category }) : null,
+          h('span', { class: `badge-s modal-status ${cls}` }, ev.status === 'ongoing' ? h('i', { class: 'live-dot' }) : null, label),
+          ev.teamEvent ? h('span', { class: 'modal-pill', text: 'Team event' }) : null,
+          ev.capacity > 0 ? h('span', { class: 'modal-pill', text: `Cap: ${ev.capacity}` }) : null),
+        h('h2', { class: 'display modal-title', text: ev.title }),
         ev.summary ? h('p', { class: 'sum', text: ev.summary }) : null,
-        h('ul', { class: 'meta' },
-          h('li', {}, CS.icon('cal'), h('span', { text: CS.fmtWhen(ev) })),
-          ev.venue ? h('li', {}, CS.icon('pin'), h('span', { text: ev.venue })) : null),
+        ev.quote ? h('blockquote', { class: 'modal-quote', text: `“${ev.quote}”` }) : null,
+        h('div', { class: 'modal-facts' },
+          h('div', { class: 'modal-fact' }, CS.icon('cal'), h('div', {}, h('span', { class: 'fact-k', text: 'When' }), h('span', { class: 'fact-v', text: CS.fmtWhen(ev) }))),
+          ev.venue ? h('div', { class: 'modal-fact' }, CS.icon('pin'), h('div', {}, h('span', { class: 'fact-k', text: 'Where' }), h('span', { class: 'fact-v', text: ev.venue }))) : null),
         ev.description ? h('p', { class: 'desc', text: ev.description }) : null,
-        ev.photos?.length ? h('div', { class: 'ev-gal' },
-          h('h3', { class: 'ev-gal-h', text: `Event photos (${ev.photos.length})` }),
-          h('div', { class: 'ev-gal-grid' }, ev.photos.map((p, i) =>
-            h('button', { type: 'button', class: 'ev-gal-btn', 'aria-label': `Open photo${p.caption ? ': ' + p.caption : ` ${i + 1}`}`, on: { click: () => CS.openLightbox(ev.photos, i) } },
-              CS.img(p.src, { alt: p.caption || ev.title }),
-              p.caption ? h('span', { class: 'ev-gal-cap', text: p.caption }) : null)))) : null,
+        mediaCount ? h('div', { class: 'ev-gal' },
+          h('h3', { class: 'ev-gal-h', text: `${hasVideo ? 'Event media' : 'Event photos'} (${mediaCount})` }),
+          h('div', { class: 'ev-gal-grid' }, ev.photos.map((p, i) => {
+            const isVid = CS.isVideo(p);
+            return h('button', { type: 'button', class: 'ev-gal-btn', 'aria-label': `Open ${isVid ? 'video' : 'photo'}${p.caption ? ': ' + p.caption : ` ${i + 1}`}`, on: { click: () => CS.openLightbox(ev.photos, i) } },
+              isVid ? CS.videoThumb(p.src, { pos: p.pos }) : CS.img(p.src, { alt: p.caption || ev.title, pos: p.pos }),
+              isVid ? h('span', { class: 'ev-gal-vid', 'aria-hidden': 'true', text: '▶' }) : null,
+              p.caption ? h('span', { class: 'ev-gal-cap', text: p.caption }) : null);
+          }))) : null,
         h('div', { class: 'modal-actions' },
-          ev.formId && ev.status !== 'earlier' ? h('a', { class: 'btn btn-crimson', href: `/join?f=${encodeURIComponent(ev.formId)}`, text: 'Register →' }) : null,
+          ev.formId && ev.status !== 'earlier' ? h('a', { class: 'btn btn-crimson', href: `/join?f=${encodeURIComponent(ev.formId)}`, text: 'Register now →' }) : null,
           h('button', { class: 'btn btn-line', type: 'button', text: 'Close', on: { click: () => modal.close() } })))));
     modal.showModal();
   };
