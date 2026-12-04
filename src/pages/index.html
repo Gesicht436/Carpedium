@@ -46,7 +46,7 @@ scripts: home
     </ul>
     <div class="hero-cta">
       <a class="btn btn-saffron btn-lg" href="#schedule">See the schedule →</a>
-      <a class="btn btn-ghost btn-lg" href="/join">Join the crew</a>
+      <a class="btn btn-ghost btn-lg" href="/join">Register now</a>
     </div>
     <p class="hype">Be There. Feel It. Live It.</p>
   </div>
@@ -54,21 +54,30 @@ scripts: home
 </section>
 
 <section class="sec parch about-sec" id="about" aria-labelledby="about-title">
-  <div class="wrap about-grid">
-    <div class="reveal">
-      <p class="kicker">About the festival</p>
-      <h2 class="sec-title display" id="about-title">Carpe Diem</h2>
-      <p>Carpe Diem is the cultural festival of the Indian Institute of Technology Patna, organised by the students of Cultural Section.</p>
-      <p>It runs across two weeks in December. Six signature stages (open mic, stand-up comedy, poetry, music, fun acts and slam) give IIT Patna talent a stage, a crowd and a night to remember.</p>
-      <p class="hype-line">Be there. Feel it. Live it.</p>
+  <div class="wrap">
+    <figure class="fest-banner reveal">
+      <img src="/img/posters/carpe-diem-banner.jpeg" alt="Carpe Diem — Seize the Moment. Six Stages, Countless Talents, One Vibe." loading="lazy">
+    </figure>
+    <div class="about-grid">
+      <div class="reveal">
+        <p class="kicker">About the festival</p>
+        <h2 class="sec-title display" id="about-title">Carpe Diem</h2>
+        <p>Carpe Diem is the cultural festival of the Indian Institute of Technology Patna, organised by the students of Cultural Section.</p>
+        <p>It runs across two weeks in December. Six signature stages (open mic, stand-up comedy, poetry, music, fun acts and slam) give IIT Patna talent a stage, a crowd and a night to remember.</p>
+        <p class="hype-line">Be there. Feel it. Live it.</p>
+        <div class="about-actions">
+          <a class="btn btn-green" href="{{site.whatsappChannel}}" target="_blank" rel="noopener">Join WhatsApp Channel ↗</a>
+          <a class="btn btn-line" href="{{site.instagram}}" target="_blank" rel="noopener">Instagram ↗</a>
+        </div>
+      </div>
+      <aside class="lead-card reveal" aria-labelledby="lead-title">
+        <h3 id="lead-title" class="kicker">Leadership</h3>
+        <p class="lead-name">Roshan</p>
+        <p class="lead-role">General Secretary, Cultural Section</p>
+        <p>Carpe Diem is led by Cultural Section and built by the students of Indian Institute of Technology Patna.</p>
+        <a class="btn btn-crimson" href="{{site.leadLinkedin}}" target="_blank" rel="noopener">LinkedIn ↗</a>
+      </aside>
     </div>
-    <aside class="lead-card reveal" aria-labelledby="lead-title">
-      <h3 id="lead-title" class="kicker">Leadership</h3>
-      <p class="lead-name">Roshan</p>
-      <p class="lead-role">General Secretary, Cultural Section</p>
-      <p>Carpe Diem is led by Cultural Section and built by the students of Indian Institute of Technology Patna.</p>
-      <a class="btn btn-crimson" href="{{site.leadLinkedin}}" target="_blank" rel="noopener">LinkedIn ↗</a>
-    </aside>
   </div>
 </section>
 
@@ -88,41 +97,59 @@ scripts: home
       <h4 class="tier-h"><span class="dot dot-crimson"></span>Major events</h4>
       <div class="majors">
         <article class="major c-crimson reveal">
-          <time class="mdate" datetime="12-12"><b>12</b><span>Dec</span></time>
-          <svg class="m-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-mic"/></svg>
-          <h5>Awaaz-e-Mehfil</h5>
-          <p class="cat">Talent showcase: Kavita (poetry), Shayari, live singing &amp; mimicry</p>
-          <p class="quote">“Some feelings are better expressed than spoken. A confluence of words and melody.”</p>
+          <div class="major-poster"><img src="/img/posters/awaaz-e-mehfil.jpeg" alt="Awaaz-e-Mehfil poster" loading="lazy"></div>
+          <div class="major-copy">
+            <time class="mdate" datetime="12-12"><b>12</b><span>Dec</span></time>
+            <svg class="m-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-mic"/></svg>
+            <h5>Awaaz-e-Mehfil</h5>
+            <p class="cat">Talent showcase: Kavita (poetry), Shayari, live singing &amp; mimicry</p>
+            <p class="quote">“Some feelings are better expressed than spoken. A confluence of words and melody.”</p>
+          </div>
         </article>
         <article class="major c-gold reveal">
-          <time class="mdate" datetime="12-13"><b>13</b><span>Dec</span></time>
-          <svg class="m-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-masks"/></svg>
-          <h5>Laugh Tank</h5>
-          <p class="cat">Performing arts &amp; variety: dancing, stand-up comedy, fun acts &amp; Latent Show</p>
-          <p class="quote">“High-energy moves, unfiltered comedy, and hidden campus talents.”</p>
+          <div class="major-poster"><img src="/img/drama-rehearsal.webp" alt="Laugh Tank showcase" loading="lazy"></div>
+          <div class="major-copy">
+            <time class="mdate" datetime="12-13"><b>13</b><span>Dec</span></time>
+            <svg class="m-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-masks"/></svg>
+            <h5>Laugh Tank</h5>
+            <p class="cat">Performing arts &amp; variety: dancing, stand-up comedy, fun acts &amp; Latent Show</p>
+            <p class="quote">“High-energy moves, unfiltered comedy, and hidden campus talents.”</p>
+          </div>
         </article>
       </div>
       <h4 class="tier-h"><span class="dot dot-green"></span>Minor events</h4>
       <div class="minors">
         <article class="minor c-green reveal">
-          <time class="ndate" datetime="12-12"><b>12</b><span>Dec</span></time>
-          <div><h5>Beg, Borrow &amp; Steal</h5><p>The ultimate scavenger hunt. Beg it. • Borrow it. • Steal it. • Win it.</p><span class="pill">Team event</span></div>
-          <svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-search"/></svg>
+          <div class="minor-thumb"><img src="/img/posters/beg-borrow-steal.jpeg" alt="Beg, Borrow &amp; Steal poster" loading="lazy"></div>
+          <div class="minor-copy">
+            <div class="minor-top"><time class="ndate" datetime="12-12"><b>12</b><span>Dec</span></time><svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-search"/></svg></div>
+            <h5>Beg, Borrow &amp; Steal</h5><p>The ultimate scavenger hunt. Beg it. • Borrow it. • Steal it. • Win it.</p>
+            <div class="minor-tags"><span class="pill">Team event</span><span class="sched-time">6:00 PM · Details →</span></div>
+          </div>
         </article>
         <article class="minor c-orange reveal">
-          <time class="ndate" datetime="12-13"><b>13</b><span>Dec</span></time>
-          <div><h5>Photography &amp; Videography</h5><p>On-campus visual storytelling challenge. Capture • Create • Compete.</p><span class="pill">Team event</span></div>
-          <svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-camera"/></svg>
+          <div class="minor-thumb"><img src="/img/posters/photography-videography.jpeg" alt="Photography &amp; Videography poster" loading="lazy"></div>
+          <div class="minor-copy">
+            <div class="minor-top"><time class="ndate" datetime="12-13"><b>13</b><span>Dec</span></time><svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-camera"/></svg></div>
+            <h5>Photography &amp; Videography</h5><p>On-campus visual storytelling challenge. Capture • Create • Compete.</p>
+            <div class="minor-tags"><span class="pill">Team event</span><span class="sched-time">6:00 PM · Details →</span></div>
+          </div>
         </article>
         <article class="minor c-green reveal">
-          <time class="ndate" datetime="12-15"><b>15</b><span>Dec</span></time>
-          <div><h5>Bhajan</h5><p>An evening of devotion and soulful singing.</p></div>
-          <svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-diya"/></svg>
+          <div class="minor-thumb"><img src="/img/posters/bhajan.jpeg" alt="Bhajan poster" loading="lazy"></div>
+          <div class="minor-copy">
+            <div class="minor-top"><time class="ndate" datetime="12-15"><b>15</b><span>Dec</span></time><svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-diya"/></svg></div>
+            <h5>Bhajan</h5><p>An evening of devotion and soulful singing.</p>
+            <div class="minor-tags"><span class="sched-time">6:00 PM · Details →</span></div>
+          </div>
         </article>
         <article class="minor c-orange reveal">
-          <time class="ndate" datetime="12-18"><b>18</b><span>Dec</span></time>
-          <div><h5>Bonfire Night</h5><p>Winter nights &amp; warm vibes: an acoustic evening of songs, stories and warmth under the stars.</p></div>
-          <svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-fire"/></svg>
+          <div class="minor-thumb"><img src="/img/posters/bonfire.jpeg" alt="Bonfire Night poster" loading="lazy"></div>
+          <div class="minor-copy">
+            <div class="minor-top"><time class="ndate" datetime="12-18"><b>18</b><span>Dec</span></time><svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-fire"/></svg></div>
+            <h5>Bonfire Night</h5><p>Winter nights &amp; warm vibes: an acoustic evening of songs, stories and warmth under the stars.</p>
+            <div class="minor-tags"><span class="sched-time">6:00 PM · Details →</span></div>
+          </div>
         </article>
       </div>
     </div>
@@ -132,41 +159,59 @@ scripts: home
       <h4 class="tier-h"><span class="dot dot-crimson"></span>Major events</h4>
       <div class="majors">
         <article class="major c-gold reveal">
-          <time class="mdate" datetime="12-25"><b>25</b><span>Dec</span></time>
-          <svg class="m-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-masks"/></svg>
-          <h5>Laugh Tank</h5>
-          <p class="cat">Performing arts &amp; variety: dancing, stand-up comedy, fun acts &amp; Latent Show</p>
-          <p class="quote">“High-energy moves, unfiltered comedy, and hidden campus talents.”</p>
+          <div class="major-poster"><img src="/img/drama-rehearsal.webp" alt="Laugh Tank showcase" loading="lazy"></div>
+          <div class="major-copy">
+            <time class="mdate" datetime="12-25"><b>25</b><span>Dec</span></time>
+            <svg class="m-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-masks"/></svg>
+            <h5>Laugh Tank</h5>
+            <p class="cat">Performing arts &amp; variety: dancing, stand-up comedy, fun acts &amp; Latent Show</p>
+            <p class="quote">“High-energy moves, unfiltered comedy, and hidden campus talents.”</p>
+          </div>
         </article>
         <article class="major c-crimson reveal">
-          <time class="mdate" datetime="12-27"><b>27</b><span>Dec</span></time>
-          <svg class="m-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-mic"/></svg>
-          <h5>Awaaz-e-Mehfil</h5>
-          <p class="cat">Talent showcase: Kavita (poetry), Shayari, live singing &amp; mimicry</p>
-          <p class="quote">“Some feelings are better expressed than spoken. A confluence of words and melody.”</p>
+          <div class="major-poster"><img src="/img/posters/awaaz-e-mehfil-2.jpeg" alt="Awaaz-e-Mehfil Week 2 poster" loading="lazy"></div>
+          <div class="major-copy">
+            <time class="mdate" datetime="12-27"><b>27</b><span>Dec</span></time>
+            <svg class="m-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-mic"/></svg>
+            <h5>Awaaz-e-Mehfil</h5>
+            <p class="cat">Talent showcase: Kavita (poetry), Shayari, live singing &amp; mimicry</p>
+            <p class="quote">“Some feelings are better expressed than spoken. A confluence of words and melody.”</p>
+          </div>
         </article>
       </div>
       <h4 class="tier-h"><span class="dot dot-green"></span>Minor events</h4>
       <div class="minors">
         <article class="minor c-orange reveal">
-          <time class="ndate" datetime="12-21"><b>21</b><span>Dec</span></time>
-          <div><h5>Photography &amp; Videography</h5><p>On-campus visual storytelling challenge. Capture • Create • Compete.</p><span class="pill">Team event</span></div>
-          <svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-camera"/></svg>
+          <div class="minor-thumb"><img src="/img/posters/photography-videography.jpeg" alt="Photography &amp; Videography poster" loading="lazy"></div>
+          <div class="minor-copy">
+            <div class="minor-top"><time class="ndate" datetime="12-21"><b>21</b><span>Dec</span></time><svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-camera"/></svg></div>
+            <h5>Photography &amp; Videography</h5><p>On-campus visual storytelling challenge. Capture • Create • Compete.</p>
+            <div class="minor-tags"><span class="pill">Team event</span><span class="sched-time">6:00 PM · Details →</span></div>
+          </div>
         </article>
         <article class="minor c-green reveal">
-          <time class="ndate" datetime="12-22"><b>22</b><span>Dec</span></time>
-          <div><h5>Beg, Borrow &amp; Steal</h5><p>The ultimate scavenger hunt. Beg it. • Borrow it. • Steal it. • Win it.</p><span class="pill">Team event</span></div>
-          <svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-search"/></svg>
+          <div class="minor-thumb"><img src="/img/posters/beg-borrow-steal.jpeg" alt="Beg, Borrow &amp; Steal poster" loading="lazy"></div>
+          <div class="minor-copy">
+            <div class="minor-top"><time class="ndate" datetime="12-22"><b>22</b><span>Dec</span></time><svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-search"/></svg></div>
+            <h5>Beg, Borrow &amp; Steal</h5><p>The ultimate scavenger hunt. Beg it. • Borrow it. • Steal it. • Win it.</p>
+            <div class="minor-tags"><span class="pill">Team event</span><span class="sched-time">6:00 PM · Details →</span></div>
+          </div>
         </article>
         <article class="minor c-green reveal">
-          <time class="ndate" datetime="12-24"><b>24</b><span>Dec</span></time>
-          <div><h5>Bhajan</h5><p>An evening of devotion and soulful singing.</p></div>
-          <svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-diya"/></svg>
+          <div class="minor-thumb"><img src="/img/posters/bhajan.jpeg" alt="Bhajan poster" loading="lazy"></div>
+          <div class="minor-copy">
+            <div class="minor-top"><time class="ndate" datetime="12-24"><b>24</b><span>Dec</span></time><svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-diya"/></svg></div>
+            <h5>Bhajan</h5><p>An evening of devotion and soulful singing.</p>
+            <div class="minor-tags"><span class="sched-time">6:00 PM · Details →</span></div>
+          </div>
         </article>
         <article class="minor c-orange reveal">
-          <time class="ndate" datetime="12-26"><b>26</b><span>Dec</span></time>
-          <div><h5>Bonfire Night</h5><p>Winter nights &amp; warm vibes: an acoustic evening of songs, stories and warmth under the stars.</p></div>
-          <svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-fire"/></svg>
+          <div class="minor-thumb"><img src="/img/posters/bonfire.jpeg" alt="Bonfire Night poster" loading="lazy"></div>
+          <div class="minor-copy">
+            <div class="minor-top"><time class="ndate" datetime="12-26"><b>26</b><span>Dec</span></time><svg class="n-ic" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-fire"/></svg></div>
+            <h5>Bonfire Night</h5><p>Winter nights &amp; warm vibes: an acoustic evening of songs, stories and warmth under the stars.</p>
+            <div class="minor-tags"><span class="sched-time">6:00 PM · Details →</span></div>
+          </div>
         </article>
       </div>
     </div>
@@ -181,39 +226,33 @@ scripts: home
     </div>
     <div class="stage-grid">
       <article class="stage-card c-crimson reveal">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-mic"/></svg>
-        <h3>Awaaz-e-Mehfil</h3>
-        <p class="when">Dec 12 · Dec 27</p>
+        <div class="stage-poster"><img src="/img/posters/awaaz-e-mehfil.jpeg" alt="Awaaz-e-Mehfil poster" loading="lazy"></div>
+        <div class="stage-head"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-mic"/></svg><div><h3>Awaaz-e-Mehfil</h3><p class="when">Dec 12 · Dec 27</p></div></div>
         <p>Kavita, Shayari, live singing and mimicry. A confluence of words and melody.</p>
       </article>
       <article class="stage-card c-gold reveal">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-masks"/></svg>
-        <h3>Laugh Tank</h3>
-        <p class="when">Dec 13 · Dec 25</p>
+        <div class="stage-poster"><img src="/img/drama-rehearsal.webp" alt="Laugh Tank showcase" loading="lazy"></div>
+        <div class="stage-head"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-masks"/></svg><div><h3>Laugh Tank</h3><p class="when">Dec 13 · Dec 25</p></div></div>
         <p>Dancing, stand-up comedy, fun acts and the Latent Show.</p>
       </article>
       <article class="stage-card c-green reveal">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-search"/></svg>
-        <h3>Beg, Borrow &amp; Steal</h3>
-        <p class="when">Dec 12 · Dec 22</p>
+        <div class="stage-poster"><img src="/img/posters/beg-borrow-steal.jpeg" alt="Beg, Borrow &amp; Steal poster" loading="lazy"></div>
+        <div class="stage-head"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-search"/></svg><div><h3>Beg, Borrow &amp; Steal</h3><p class="when">Dec 12 · Dec 22</p></div></div>
         <p>The ultimate scavenger hunt, played in teams.</p>
       </article>
       <article class="stage-card c-orange reveal">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-camera"/></svg>
-        <h3>Photography &amp; Videography</h3>
-        <p class="when">Dec 13 · Dec 21</p>
+        <div class="stage-poster"><img src="/img/posters/photography-videography.jpeg" alt="Photography &amp; Videography poster" loading="lazy"></div>
+        <div class="stage-head"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-camera"/></svg><div><h3>Photography &amp; Videography</h3><p class="when">Dec 13 · Dec 21</p></div></div>
         <p>Capture • Create • Compete. A team challenge across campus.</p>
       </article>
       <article class="stage-card c-forest reveal">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-diya"/></svg>
-        <h3>Bhajan</h3>
-        <p class="when">Dec 15 · Dec 24</p>
+        <div class="stage-poster"><img src="/img/posters/bhajan.jpeg" alt="Bhajan poster" loading="lazy"></div>
+        <div class="stage-head"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-diya"/></svg><div><h3>Bhajan</h3><p class="when">Dec 15 · Dec 24</p></div></div>
         <p>An evening of devotion and soulful singing.</p>
       </article>
       <article class="stage-card c-plum reveal">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-fire"/></svg>
-        <h3>Bonfire Night</h3>
-        <p class="when">Dec 18 · Dec 26</p>
+        <div class="stage-poster"><img src="/img/posters/bonfire.jpeg" alt="Bonfire Night poster" loading="lazy"></div>
+        <div class="stage-head"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-fire"/></svg><div><h3>Bonfire Night</h3><p class="when">Dec 18 · Dec 26</p></div></div>
         <p>Songs, stories and warmth under the stars.</p>
       </article>
     </div>

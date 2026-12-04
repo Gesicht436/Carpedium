@@ -89,12 +89,20 @@
     return hrs ? `In ${hrs}h ${mins % 60}m` : `In ${mins}m`;
   };
 
-  // ---------- images ----------
-  CS.img = (src, { pos, alt = '', eager = false } = {}) => {
-    const img = h('img', { src, alt, loading: eager ? 'eager' : 'lazy', decoding: 'async' });
+  // ---------- images & video ----------
+  CS.isVideo = item => item?.kind === 'video' || /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(item?.src || '');
+  CS.isPoster = src => /^\/img\/posters\//.test(src || '');
+  CS.img = (src, { pos, alt = '', eager = false, cls = '' } = {}) => {
+    const img = h('img', { src, alt, class: cls || (CS.isPoster(src) ? 'poster-img' : null), loading: eager ? 'eager' : 'lazy', decoding: 'async' });
     if (pos) img.style.objectPosition = pos;
     img.addEventListener('error', () => img.remove(), { once: true }); // a missing file must never show a broken-image icon
     return img;
+  };
+  CS.videoThumb = (src, { pos } = {}) => {
+    const vid = h('video', { src, muted: true, playsinline: true, preload: 'metadata', 'aria-hidden': 'true' });
+    vid.muted = true;
+    if (pos) vid.style.objectPosition = pos;
+    return vid;
   };
 
   // ---------- reveal on scroll ----------
@@ -166,16 +174,29 @@
               CS.img(p.src, { alt: p.caption || ev.title }),
               p.caption ? h('span', { class: 'ev-gal-cap', text: p.caption }) : null)))) : null,
         h('div', { class: 'modal-actions' },
-          ev.formId && ev.status !== 'earlier' ? h('a', { class: 'btn btn-crimson', href: `/form?f=${encodeURIComponent(ev.formId)}`, text: 'Register →' }) : null,
+          ev.formId && ev.status !== 'earlier' ? h('a', { class: 'btn btn-crimson', href: `/join?f=${encodeURIComponent(ev.formId)}`, text: 'Register →' }) : null,
           h('button', { class: 'btn btn-line', type: 'button', text: 'Close', on: { click: () => modal.close() } })))));
     modal.showModal();
   };
 
-  // ---------- lightbox ----------
+  // ---------- lightbox (images + audio-enabled videos) ----------
   let box, items = [], at = 0;
+  const stopVideo = () => {
+    if (!box) return;
+    const v = box.querySelector('video');
+    if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+  };
   const show = () => {
+    stopVideo();
     const it = items[at];
-    box.querySelector('img').replaceWith(CS.img(it.src, { alt: it.caption || '' }));
+    const slot = box.querySelector('.lb-media');
+    if (CS.isVideo(it)) {
+      const vid = h('video', { src: it.src, controls: true, autoplay: true, playsinline: true, preload: 'auto', 'aria-label': it.caption || 'Gallery video' });
+      vid.muted = false;
+      slot.replaceChildren(vid);
+    } else {
+      slot.replaceChildren(CS.img(it.src, { alt: it.caption || '', cls: 'lb-img' }));
+    }
     box.querySelector('p').textContent = it.caption || '';
     box.querySelectorAll('.lb-nav').forEach(b => (b.hidden = items.length < 2));
   };
@@ -183,12 +204,13 @@
     items = list; at = index;
     if (!box) {
       const step = d => { at = (at + d + items.length) % items.length; show(); };
-      box = h('dialog', { class: 'lightbox', 'aria-label': 'Photo viewer' },
+      box = h('dialog', { class: 'lightbox', 'aria-label': 'Media viewer' },
         h('div', { class: 'lb-bar' }, h('button', { class: 'btn btn-saffron', type: 'button', text: 'Close ✕', on: { click: () => box.close() } })),
-        h('button', { class: 'btn btn-saffron lb-nav lb-prev', type: 'button', 'aria-label': 'Previous photo', text: '←', on: { click: () => step(-1) } }),
-        h('button', { class: 'btn btn-saffron lb-nav lb-next', type: 'button', 'aria-label': 'Next photo', text: '→', on: { click: () => step(1) } }),
-        h('img', { alt: '' }), h('p'));
+        h('button', { class: 'btn btn-saffron lb-nav lb-prev', type: 'button', 'aria-label': 'Previous item', text: '←', on: { click: () => step(-1) } }),
+        h('button', { class: 'btn btn-saffron lb-nav lb-next', type: 'button', 'aria-label': 'Next item', text: '→', on: { click: () => step(1) } }),
+        h('div', { class: 'lb-media' }), h('p'));
       box.addEventListener('click', e => { if (e.target === box) box.close(); });
+      box.addEventListener('close', stopVideo);
       box.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
       document.body.append(box);
     }
@@ -211,9 +233,18 @@
   };
 
   /** Gallery tile used by the landing mosaic and the gallery page. */
-  CS.photoTile = (p, list, i) => h('figure', { class: 'reveal' },
-    h('button', { type: 'button', 'aria-label': `Open photo${p.caption ? ': ' + p.caption : ''}`, on: { click: () => CS.openLightbox(list, i) } }, CS.img(p.src, { pos: p.pos })),
-    p.caption ? h('figcaption', { text: p.caption }) : null);
+  CS.photoTile = (p, list, i) => {
+    const isVid = CS.isVideo(p);
+    return h('figure', { class: isVid ? 'reveal is-video' : 'reveal' },
+      h('button', {
+        type: 'button',
+        'aria-label': `Open ${isVid ? 'video' : 'photo'}${p.caption ? ': ' + p.caption : ''}`,
+        on: { click: () => CS.openLightbox(list, i) },
+      },
+      isVid ? CS.videoThumb(p.src, { pos: p.pos }) : CS.img(p.src, { pos: p.pos }),
+      isVid ? h('span', { class: 'vid-badge', 'aria-hidden': 'true', text: '▶ Video' }) : null),
+      p.caption ? h('figcaption', { text: p.caption }) : null);
+  };
 
   // ---------- header + footer ----------
   const header = document.querySelector('.site-header');
@@ -244,11 +275,7 @@
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
   }
   const navMe = document.getElementById('nav-me');
-  if (navMe) {
-    const paint = m => { const j = document.getElementById('nav-join'); if (j) j.hidden = !!m; if (!m) { navMe.hidden = true; return; } navMe.replaceChildren(...(m.picture ? [h('img', { src: m.picture, alt: '', width: 28, height: 28, referrerpolicy: 'no-referrer' })] : []), (m.name || 'Me').split(' ')[0]); navMe.classList.add('btn', 'btn-ghost'); navMe.hidden = false; };
-    paint(CS.hint.get());
-    CS.me().then(d => paint(d && d.member));
-  }
+  if (navMe) navMe.hidden = true;
   const yr = document.getElementById('year'); if (yr) yr.textContent = new Date().getFullYear();
   CS.reveal();
 })();

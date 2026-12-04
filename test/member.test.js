@@ -155,7 +155,7 @@ test('join flow: consent, age gate, draft, one submission per member, edit, expo
   const c = new Client(); await c.signIn({ sub: 'g-join', email: 'join@iitp.ac.in', hd: 'iitp.ac.in' });
   const info = (await c.req('GET', `/api/me/forms/${fid}`)).data;
   assert.equal(info.prefill.email, 'join@iitp.ac.in');
-  const answers = Object.fromEntries(info.form.fields.map(f => [f.id, f.type === 'radio' || f.type === 'select' ? f.options[0] : f.type === 'email' ? 'join@iitp.ac.in' : 'Some answer']));
+  const answers = Object.fromEntries(info.form.fields.map(f => [f.id, f.type === 'checkbox' ? (f.options.length ? [f.options[0]] : true) : f.type === 'radio' || f.type === 'select' ? f.options[0] : f.type === 'email' ? 'join@iitp.ac.in' : 'Some answer']));
 
   // draft saves and comes back
   assert.equal((await c.mut('PUT', `/api/me/forms/${fid}/draft`, { answers, step: 3 })).status, 200);
@@ -291,4 +291,40 @@ test('admin 2FA (TOTP): setup, enable, login challenge, replay blocked, disable'
   // step S+1 disables 2FA
   const dis = await b.mut('POST', '/api/admin/me/totp/disable', { password: process.env.ADMIN_PASSWORD, code: c2 }, { Origin: base });
   assert.equal(dis.status, 200);
+});
+
+test('direct unauthenticated event registration & admin video upload with HTTP Range support', async () => {
+  const c = new Client();
+  const { data: { forms } } = await c.req('GET', '/api/forms');
+  const reg = forms.find(f => /Carpe Diem/i.test(f.title));
+  assert.ok(reg, 'Carpe Diem registration form exists');
+  const full = (await c.req('GET', `/api/forms/${reg.id}`)).data;
+  const payload = Object.fromEntries(full.fields.map(f => [f.id,
+    f.type === 'checkbox' ? [f.options[0]] : f.type === 'radio' ? f.options[0] : f.type === 'email' ? 'student@iitp.ac.in' : f.type === 'tel' ? '+919876543210' : 'Test Entry',
+  ]));
+  const sub = await c.req('POST', `/api/forms/${reg.id}/submit`, payload, { Origin: base });
+  assert.equal(sub.status, 200);
+  assert.equal(sub.data.ok, true);
+
+  // Admin uploads an MP4 video clip + external URL video and checks Range streaming
+  const a = new Client();
+  const login = await a.req('POST', '/api/admin/login', { username: process.env.ADMIN_USER || 'admin', password: process.env.ADMIN_PASSWORD }, { Origin: base });
+  assert.equal(login.status, 200);
+  a.csrf = login.data.csrf;
+
+  const mp4Buf = Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 1, 2, 3, 4]);
+  const mp4DataUrl = 'data:video/mp4;base64,' + mp4Buf.toString('base64');
+  const up = await a.mut('POST', '/api/admin/upload', { dataUrl: mp4DataUrl }, { Origin: base });
+  assert.equal(up.status, 200);
+  assert.equal(up.data.kind, 'video');
+
+  const rawRes = await fetch(base + up.data.src, { headers: { Range: 'bytes=0-7' } });
+  assert.equal(rawRes.status, 206);
+  assert.equal(rawRes.headers.get('content-range'), `bytes 0-7/${mp4Buf.length}`);
+  assert.equal((await rawRes.arrayBuffer()).byteLength, 8);
+
+  const addExt = await a.mut('POST', '/api/admin/photos', { url: 'https://cdn.example.com/clip.mp4', kind: 'video', caption: 'External clip', category: 'Videos' }, { Origin: base });
+  assert.equal(addExt.status, 200);
+  const gal = await new Client().req('GET', '/api/gallery');
+  assert.ok(gal.data.photos.some(p => p.src === 'https://cdn.example.com/clip.mp4' && p.kind === 'video'));
 });

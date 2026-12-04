@@ -335,7 +335,7 @@ const views = {
         h('div', { class: 'actions', style: 'margin-top:14px' }, submit, cancel)),
       h('section', { class: 'card' },
         h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'Posted')),
-        h('p', { class: 'hint' }, 'The newest announcements are shown in the “Latest news” section of the homepage.'),
+        h('p', { class: 'hint' }, 'Announcements are stored in the database and served at /api/home.'),
         state.announcements.length ? state.announcements.map(a => h('div', { class: 'item' },
           h('div', {}, h('strong', {}, a.title), h('small', {}, a.date + (a.body ? ' · ' + a.body.slice(0, 90) : ''))),
           h('div', { class: 'actions' },
@@ -347,47 +347,77 @@ const views = {
   },
 
   photos() {
-    const files = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', multiple: true, required: true });
+    const files = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm', multiple: true });
+    const mediaUrl = h('input', { type: 'url', placeholder: 'https://… (for videos > 3 MB on Vercel free tier)' });
     const caption = h('input', { maxlength: 200, placeholder: 'e.g. Annual fest 2026' });
     const category = h('input', { maxlength: 40, list: 'cats', placeholder: 'e.g. Performances' });
     const catList = h('datalist', { id: 'cats' }, [...new Set(state.photos.map(p => p.category).filter(Boolean))].map(c => h('option', { value: c })));
-    const up = h('button', { class: 'btn btn-crimson', type: 'submit' }, 'Upload');
+    const up = h('button', { class: 'btn btn-crimson', type: 'submit' }, 'Add to gallery');
+    const isVid = p => p.kind === 'video' || /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(p.src || '');
     return h('div', {},
       h('form', { class: 'card', onsubmit: act(async e => {
         e.preventDefault(); up.disabled = true;
         try {
           const list = [...files.files];
+          const urlVal = mediaUrl.value.trim();
+          if (!list.length && !urlVal) throw new Error('Choose image/video files or paste a video URL.');
+          if (urlVal) {
+            up.textContent = 'Saving link…';
+            await api('/api/admin/photos', 'POST', { url: urlVal, kind: 'video', caption: caption.value, category: category.value });
+            toast('Video link added to gallery');
+            await refresh();
+            return;
+          }
           for (const [i, file] of list.entries()) {
             up.textContent = `Uploading ${i + 1}/${list.length}…`;
-            const dataUrl = await shrink(file);
-            if (dataUrl.length > 4e6) throw new Error(`"${file.name}" is too big (limit ≈ 3 MB). Pick a smaller photo or GIF.`);
+            let dataUrl;
+            if (file.type.startsWith('video/')) {
+              dataUrl = await readAsDataUrl(file);
+              if (dataUrl.length > 4e6) {
+                throw new Error(`"${file.name}" is over ~3 MB. Vercel's free-tier upload limit is 4.5 MB — compress the clip or paste an https:// video link instead.`);
+              }
+            } else {
+              dataUrl = await shrink(file);
+              if (dataUrl.length > 4e6) throw new Error(`"${file.name}" is too big (limit ≈ 3 MB). Pick a smaller photo or GIF.`);
+            }
             await api('/api/admin/photos', 'POST', { dataUrl, caption: caption.value, category: category.value });
           }
-          toast(`${list.length} photo${list.length > 1 ? 's' : ''} added`); await refresh();
-        } finally { up.disabled = false; up.textContent = 'Upload'; }
+          toast(`${list.length} item${list.length > 1 ? 's' : ''} added`); await refresh();
+        } finally { up.disabled = false; up.textContent = 'Add to gallery'; }
       }) },
-        h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'Add photos')),
-        h('div', { class: 'grid2' }, h('label', { class: 'lbl' }, 'Choose photos', files), h('label', { class: 'lbl' }, 'Caption (optional, applies to all)', caption), h('label', { class: 'lbl' }, 'Category (optional — becomes a filter on the gallery page)', category, catList)),
+        h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'Add photos & videos')),
+        h('p', { class: 'hint' }, 'Images are resized automatically. Direct video uploads (MP4/WebM) work up to ~3 MB on the Vercel free tier; for larger HD videos, host on a free bucket/CDN and paste the direct https:// link below.'),
+        h('div', { class: 'grid2' },
+          h('label', { class: 'lbl' }, 'Choose photos or short videos (MP4/WebM)', files),
+          h('label', { class: 'lbl' }, 'Or paste a direct https:// video URL (optional)', mediaUrl),
+          h('label', { class: 'lbl' }, 'Caption (optional, applies to all)', caption),
+          h('label', { class: 'lbl' }, 'Category (optional — becomes a filter on the gallery page)', category, catList)),
         h('div', { class: 'actions', style: 'margin-top:14px' }, up)),
       h('section', { class: 'card' },
         h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'Gallery')),
-        h('p', { class: 'hint' }, 'Photos appear on the Gallery page in this order; the first seven also appear on the homepage. Use “Make first” to move one to the front.'),
+        h('p', { class: 'hint' }, 'Items appear on the Gallery page in this order. Use “Make first” to move one to the front.'),
         state.photos.length ? h('div', { class: 'photos' }, h('datalist', { id: 'cats2' }, [...new Set(state.photos.map(p => p.category).filter(Boolean))].map(c => h('option', { value: c }))), state.photos.map((p, i) => {
           const cap = h('input', { value: p.caption, maxlength: 200, 'aria-label': 'Caption', placeholder: 'Caption' });
           const cat = h('input', { value: p.category || '', maxlength: 40, 'aria-label': 'Category', placeholder: 'Category', list: 'cats2' });
-          const img = h('img', { src: p.src, alt: p.caption || 'Club photo', loading: 'lazy', style: `object-position:${p.pos || '50% 30%'}` });
-          const focus = h('select', { 'aria-label': 'Which part of the photo to keep when it is cropped', onchange: act(async e => {
-            await api(`/api/admin/photos/${p.id}`, 'PUT', { pos: e.target.value }); img.style.objectPosition = e.target.value; toast('Framing saved');
-          }) }, FOCUS.map(([v, t]) => h('option', { value: v, selected: v === (p.pos || '50% 30%') }, t)));
+          const vid = isVid(p);
+          const previewEl = vid
+            ? h('video', { src: p.src, controls: true, muted: true, preload: 'metadata' })
+            : h('img', { src: p.src, alt: p.caption || 'Club photo', loading: 'lazy', style: `object-position:${p.pos || '50% 30%'}` });
+          const focus = !vid ? h('select', { 'aria-label': 'Which part of the photo to keep when it is cropped', onchange: act(async e => {
+            await api(`/api/admin/photos/${p.id}`, 'PUT', { pos: e.target.value }); previewEl.style.objectPosition = e.target.value; toast('Framing saved');
+          }) }, FOCUS.map(([v, t]) => h('option', { value: v, selected: v === (p.pos || '50% 30%') }, t))) : null;
           return h('figure', {},
-            img,
-            h('figcaption', {}, cap, cat, h('label', { class: 'lbl' }, 'Keep in frame', focus),
+            previewEl,
+            h('figcaption', {},
+              vid ? h('span', { class: 'chip on', style: 'justify-self:start' }, 'Video (with audio)') : null,
+              cap, cat,
+              focus ? h('label', { class: 'lbl' }, 'Keep in frame', focus) : null,
               h('div', { class: 'actions' },
                 btn('Save', act(async () => { await api(`/api/admin/photos/${p.id}`, 'PUT', { caption: cap.value, category: cat.value }); toast('Saved'); await refresh(); })),
                 i > 0 && btn('Make first', act(async () => { await api(`/api/admin/photos/${p.id}`, 'PUT', { toFront: true }); toast('Moved to the front'); await refresh(); })),
-                btn('Delete', confirmAct('Delete this photo?', async () => { await api(`/api/admin/photos/${p.id}`, 'DELETE'); toast('Photo deleted'); await refresh(); }), 'btn-danger'))));
+                btn('Delete', confirmAct('Delete this item?', async () => { await api(`/api/admin/photos/${p.id}`, 'DELETE'); toast('Deleted'); await refresh(); }), 'btn-danger'))));
         }))
-          : h('p', { class: 'empty' }, 'No photos yet.')));
+          : h('p', { class: 'empty' }, 'No media yet.')));
   },
 
   async team() {
@@ -742,9 +772,12 @@ async function uploadImage(file, maxPx) {
   return (await api('/api/admin/upload', 'POST', { dataUrl })).src;
 }
 
+function readAsDataUrl(file) {
+  return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+}
 // Resize big phone photos to max 1800px WebP before upload (keeps the site fast).
 async function shrink(file, maxPx = 1800) {
-  if (file.type === 'image/gif') return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  if (file.type === 'image/gif') return readAsDataUrl(file);
   const img = await createImageBitmap(file);
   const k = Math.min(1, maxPx / Math.max(img.width, img.height));
   const c = document.createElement('canvas');

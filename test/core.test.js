@@ -4,13 +4,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { computedStatus, present, sortEvents, toMs } = require('../lib/events');
-const { checkNewPassword, httpsUrl, imageSrc, cleanTeam, cleanEvent } = require('../lib/validate');
+const { checkNewPassword, httpsUrl, imageSrc, sniffMedia, cleanTeam, cleanEvent } = require('../lib/validate');
 const { sheetCell } = require('../lib/sheets');
 const { hashPassword, checkPassword, checkOrigin, safeEq } = require('../lib/auth');
 const { CSP } = require('../lib/http');
 const { checkCsp, frontMatter } = require('../scripts/build');
 const TOTP = require('../lib/totp');
 const { seedCarpeDiem } = require('../scripts/seed-carpe-diem');
+const { seedDocs, CARPE_FORM_TITLE } = require('../lib/seed');
 
 test('event status is computed from IST wall-clock dates', () => {
   const now = toMs('2026-12-05T18:30');
@@ -45,7 +46,12 @@ test('validators reject script URLs and foreign image sources', () => {
   assert.equal(httpsUrl('javascript:alert(1)'), '');
   assert.equal(httpsUrl('https://instagram.com/x'), 'https://instagram.com/x');
   assert.throws(() => imageSrc('https://evil.example/a.png'), /Invalid image/);
+  assert.throws(() => imageSrc('/img/../secret.txt'), /Invalid image/);
   assert.equal(imageSrc('/photo/0123456789ab'), '/photo/0123456789ab');
+  assert.equal(imageSrc('/img/posters/awaaz-e-mehfil.jpeg'), '/img/posters/awaaz-e-mehfil.jpeg');
+  assert.equal(imageSrc('/media/gallery/gallery-video-01.mp4'), '/media/gallery/gallery-video-01.mp4');
+  const mp4 = Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32]);
+  assert.deepEqual(sniffMedia(mp4), { mime: 'video/mp4', kind: 'video' });
 });
 
 test('cleanTeam requires member names and clamps accents', () => {
@@ -84,6 +90,7 @@ test('build-time CSP guard catches inline code', () => {
     assert.throws(() => checkCsp('t.html', bad), bad);
   assert.doesNotThrow(() => checkCsp('t.html', '<script src="/a.js" defer></script>'));
   assert.deepEqual(frontMatter('---\ntitle: A\n---\nbody').meta, { title: 'A' });
+  assert.deepEqual(frontMatter('---\r\ntitle: B\r\n---\r\nbody').meta, { title: 'B' });
 });
 
 test('build output passes and has every page, header links and site.json tokens', () => {
@@ -102,20 +109,23 @@ test('build output passes and has every page, header links and site.json tokens'
     assert.ok(!/\{\{site\./.test(html), 'all site.json tokens substituted');
     assert.ok(html.includes(site.email), 'site.email present');
     assert.ok(html.includes(site.instagram), 'site.instagram present');
+    assert.ok(html.includes(site.whatsappChannel), 'site.whatsappChannel present');
     assert.ok(html.includes(site.phone), 'site.phone present in footer');
   }
 
   for (const link of ['/about', '/events', '/events/upcoming', '/events/ongoing', '/events/earlier', '/gallery', '/teams', '/code-of-conduct', 'id="nav-join"', 'id="nav-me"']) {
     assert.ok(home.includes(link), `header/nav includes ${link}`);
   }
+  assert.ok(home.includes('>Register<'), 'header button shows Register');
+  assert.ok(home.includes('/img/posters/carpe-diem-banner.jpeg'), 'landing page includes Carpe Diem banner');
   assert.ok(home.includes('Roshan') && home.includes('General Secretary, Cultural Section'));
   assert.ok(home.includes('Week 1') && home.includes('Week 2'));
   assert.ok(!/hariom|immersion|bs course|the cultural section/i.test(home), 'home page free of legacy references');
   assert.ok(!/hariom|immersion|bs course|hybrid|the cultural section/i.test(about), 'about page free of legacy references');
   assert.match(about, /href="\/about" aria-current="page"/, 'about nav link marked current');
   const siteJs = fs.readFileSync(path.join(dist, 'js', 'site.js'), 'utf8');
-  assert.match(siteJs, /nav-join/, 'site.js manages #nav-join visibility');
-  assert.match(siteJs, /nav-me/, 'site.js manages #nav-me visibility');
+  assert.match(siteJs, /nav-me/, 'site.js keeps #nav-me hidden when login is detached');
+  assert.ok(!fs.readFileSync(path.join(dist, 'join.html'), 'utf8').includes('/js/auth.js'), 'join page does not load auth.js');
 });
 
 test('cleanEvent validates photos, week, tier, icon and capacity', () => {
@@ -162,4 +172,17 @@ test('seedCarpeDiem imports 12 festival events idempotently', async () => {
   const r2 = await seedCarpeDiem(fakeStore);
   assert.equal(r2.added, 0);
   assert.equal(r2.skipped, 12);
+});
+
+test('seedDocs links Carpe Diem events to registration form and seeds 12 gallery items', () => {
+  const docs = seedDocs();
+  assert.equal(docs.forms.length, 2);
+  assert.equal(docs.forms[0].title, CARPE_FORM_TITLE);
+  assert.equal(docs.photos.length, 12);
+  assert.equal(docs.photos.filter(p => p.kind === 'video').length, 4);
+  assert.equal(docs.events.length, 12);
+  assert.equal(docs.teams.length, 0);
+  assert.equal(seedDocs({ demo: true }).teams.length, 0);
+  assert.ok(docs.events.every(e => e.formId === docs.forms[0].id));
+  assert.ok(docs.events.every(e => e.start.endsWith('T18:00') && e.end.endsWith('T21:00')));
 });

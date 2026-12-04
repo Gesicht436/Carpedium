@@ -75,12 +75,14 @@
       'aria-haspopup': 'dialog',
       on: { click: () => CS.openEvent(ev) },
     },
-      h('time', { class: 'mdate', datetime: (ev.start || '').slice(5, 10) }, h('b', { text: bits.d }), h('span', { text: bits.mo })),
-      svgIcon(ic, 'm-ic'),
-      h('h5', { text: ev.title }),
-      ev.summary ? h('p', { class: 'cat', text: ev.summary }) : null,
-      ev.quote ? h('p', { class: 'quote', text: `“${ev.quote}”` }) : null,
-      h('span', { class: 'sched-meta', text: `${CS.fmtTime(ev.start)}${ev.venue ? ' · ' + ev.venue : ''} · Details →` }));
+      ev.image ? h('div', { class: 'major-poster' }, CS.img(ev.image, { alt: `${ev.title} poster` })) : null,
+      h('div', { class: 'major-copy' },
+        h('time', { class: 'mdate', datetime: (ev.start || '').slice(5, 10) }, h('b', { text: bits.d }), h('span', { text: bits.mo })),
+        svgIcon(ic, 'm-ic'),
+        h('h5', { text: ev.title }),
+        ev.summary ? h('p', { class: 'cat', text: ev.summary }) : null,
+        ev.quote ? h('p', { class: 'quote', text: `“${ev.quote}”` }) : null,
+        h('span', { class: 'sched-meta', text: `${CS.fmtTime(ev.start)}${ev.venue ? ' · ' + ev.venue : ''} · Details →` })));
   };
 
   const minorCard = (ev, idx) => {
@@ -93,14 +95,16 @@
       'aria-haspopup': 'dialog',
       on: { click: () => CS.openEvent(ev) },
     },
-      h('time', { class: 'ndate', datetime: (ev.start || '').slice(5, 10) }, h('b', { text: bits.d }), h('span', { text: bits.mo })),
-      h('div', {},
+      ev.image ? h('div', { class: 'minor-thumb' }, CS.img(ev.image, { alt: `${ev.title} poster` })) : null,
+      h('div', { class: 'minor-copy' },
+        h('div', { class: 'minor-top' },
+          h('time', { class: 'ndate', datetime: (ev.start || '').slice(5, 10) }, h('b', { text: bits.d }), h('span', { text: bits.mo })),
+          svgIcon(ic, 'n-ic')),
         h('h5', { text: ev.title }),
         ev.summary ? h('p', { text: ev.summary }) : null,
         h('div', { class: 'minor-tags' },
           ev.teamEvent ? h('span', { class: 'pill', text: 'Team event' }) : null,
-          h('span', { class: 'sched-time', text: `${CS.fmtTime(ev.start)} · Details →` }))),
-      svgIcon(ic, 'n-ic'));
+          h('span', { class: 'sched-time', text: `${CS.fmtTime(ev.start)} · Details →` }))));
   };
 
   function renderPanel(panelEl, heading, sub, list) {
@@ -151,6 +155,8 @@
         }).join(' · ');
       }
       const pick = group.find(e => e.status !== 'earlier') || group[0];
+      const posterImg = card.querySelector('.stage-poster img');
+      if (posterImg && pick.image) posterImg.src = pick.image;
       card.classList.add('clickable');
       card.setAttribute('tabindex', '0');
       card.setAttribute('role', 'button');

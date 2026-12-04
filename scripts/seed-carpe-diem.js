@@ -10,12 +10,13 @@ const { getStore } = require('../lib/store');
 const { carpeEvents } = require('../lib/carpe-events');
 
 async function seedCarpeDiem(store, { dryRun = false, force = false } = {}) {
-  const existing = await store.list('events');
+  const [existing, forms] = await Promise.all([store.list('events'), store.list('forms')]);
+  const regForm = forms.find(f => /carpe diem/i.test(f.title)) || forms[0];
   const byId = new Map(existing.map(e => [e.id, e]));
   const byKey = new Map(existing.map(e => [`${e.title.toLowerCase()}|${e.start.slice(0, 10)}`, e]));
 
   let added = 0, updated = 0, skipped = 0;
-  for (const ev of carpeEvents()) {
+  for (const ev of carpeEvents(undefined, regForm?.id || '')) {
     const match = byId.get(ev.id) || byKey.get(`${ev.title.toLowerCase()}|${ev.start.slice(0, 10)}`);
     if (match && !force) {
       skipped++;

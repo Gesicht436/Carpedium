@@ -6,7 +6,31 @@
   let teams = [];
   try { teams = (await api('/api/teams')).teams; }
   catch (e) { root.replaceChildren(h('p', { class: 'empty', text: 'Could not load the teams. Please refresh.' })); return; }
-  if (!teams.length) { root.replaceChildren(h('p', { class: 'empty', text: 'Teams will be announced soon.' })); return; }
+  if (!teams.length) {
+    const WINGS = [
+      ['01', 'Core & Operations', 'Planning, stage management, logistics & festival coordination'],
+      ['02', 'Performing Arts', 'Music, dance, drama, poetry & open-mic curation'],
+      ['03', 'Creative & Media', 'Design, photography, videography & campus storytelling'],
+    ];
+    root.replaceChildren(h('section', { class: 'teams-soon reveal', 'aria-labelledby': 'soon-title' },
+      h('div', { class: 'soon-head' },
+        h('img', { class: 'soon-emblem', src: '/logo.jpg', alt: 'Cultural Section emblem', width: 88, height: 88 }),
+        h('span', { class: 'sticker soon-pill', text: '2026 Crew' }),
+        h('p', { class: 'soon-script', text: 'Coming Soon' }),
+        h('h2', { class: 'display soon-title', id: 'soon-title', text: 'The final team is being assembled' }),
+        h('p', { class: 'soon-copy', text: 'Selections and roles for Cultural Section are currently underway. Once the final crew is locked in, meet the leads and members right here.' })),
+      h('div', { class: 'soon-wings' }, WINGS.map(([num, name, desc]) =>
+        h('article', { class: 'soon-wing' },
+          h('span', { class: 'soon-num', text: num }),
+          h('h3', { text: name }),
+          h('p', { text: desc }),
+          h('span', { class: 'soon-tag', text: 'Revealing soon' })))),
+      h('div', { class: 'soon-actions' },
+        h('a', { class: 'btn btn-saffron btn-lg', href: '/join', text: 'Apply / Register →' }),
+        h('a', { class: 'btn btn-ghost btn-lg', href: '/events', text: 'Explore events' }))));
+    CS.reveal(root);
+    return;
+  }
 
   const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   const member = m => h('article', { class: 'member reveal' },

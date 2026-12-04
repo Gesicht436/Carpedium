@@ -13,6 +13,7 @@ const DIST = path.join(__dirname, 'dist');
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif',
+  '.mp4': 'video/mp4', '.webm': 'video/webm',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml',
 };
 const API = /^\/(api|export|photo)\//;
@@ -39,9 +40,22 @@ function serveStatic(req, res, p) {
     const ext = path.extname(target).toLowerCase();
     const headers = {
       'Content-Type': TYPES[ext] || 'application/octet-stream', ...SECURITY_HEADERS,
+      'Accept-Ranges': 'bytes',
       'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
     };
     if (p.replace(/\/+$/, '') === '/console') headers['X-Robots-Tag'] = 'noindex, nofollow';
+    const range = file && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range && (range[1] !== '' || range[2] !== '')) {
+      const total = buf.length;
+      const start = range[1] === '' ? Math.max(0, total - Number(range[2])) : Number(range[1]);
+      const end = range[2] === '' ? total - 1 : Math.min(total - 1, Number(range[2]));
+      if (start > end || start >= total) {
+        res.writeHead(416, { ...headers, 'Content-Range': `bytes */${total}` });
+        return res.end();
+      }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${total}`, 'Content-Length': String(end - start + 1) });
+      return res.end(req.method === 'HEAD' ? undefined : buf.subarray(start, end + 1));
+    }
     res.writeHead(file ? 200 : 404, headers);
     res.end(req.method === 'HEAD' ? undefined : buf);
   });

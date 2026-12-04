@@ -41,6 +41,8 @@ a { color: inherit; }
 .btn-crimson:hover { background: var(--crimson-deep); }
 .btn-saffron { background: var(--saffron); color: var(--ink); }
 .btn-saffron:hover { background: #ffc451; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { background: var(--forest); }
 .btn-line { border-color: var(--line); background: #fff; color: var(--ink); }
 .btn-line:hover { border-color: var(--crimson); color: var(--crimson); }
 

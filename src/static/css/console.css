@@ -51,7 +51,7 @@
     td { max-width: 320px; white-space: pre-line; }
     .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
     .photos figure { margin: 0; background: var(--lav-soft); border-radius: var(--r-md); overflow: hidden; display: flex; flex-direction: column; }
-    .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+    .photos img, .photos video { width: 100%; aspect-ratio: 1; object-fit: cover; background: #1a0b10; display: block; }
     .photos figcaption { padding: 8px; display: grid; gap: 6px; }
     .photos input { min-height: 38px !important; padding: 6px 10px !important; font-size: 13px; }
     .photos .actions .btn { min-height: 34px; padding: 4px 10px; font-size: 12px; }

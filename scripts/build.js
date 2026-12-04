@@ -22,10 +22,10 @@ const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
 var esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function frontMatter(text) {
-  const m = /^---\n([\s\S]*?)\n---\n?/.exec(text);
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
   if (!m) return { meta: {}, body: text };
   const meta = {};
-  for (const line of m[1].split('\n')) {
+  for (const line of m[1].split(/\r?\n/)) {
     const i = line.indexOf(':');
     if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
   }
