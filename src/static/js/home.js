@@ -1,170 +1,124 @@
-// Landing page: Week 1 / Week 2 switcher (WAI-ARIA tabs) + live schedule hydration from /api/events.
-// Without JavaScript both panels stay visible, stacked, with static fallback schedule markup.
+// The Cultural Section homepage (/): hydrates hero, featured fest spotlight (Carpe Diem),
+// announcements, upcoming events, leadership snapshot and gallery highlights from /api/home.
 (() => {
   'use strict';
   const { h, api } = CS;
-
-  // ---------- Week tabs ----------
-  const tabs = [...document.querySelectorAll('.imm-tab')];
-  const panel = t => document.getElementById(t.getAttribute('aria-controls'));
-  const select = (tab, focus = false) => {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      panel(t).hidden = !on;
-    }
-    if (focus) tab.focus();
-    CS.reveal(panel(tab));
-  };
-  if (tabs.length) {
-    tabs.forEach((t, i) => {
-      t.addEventListener('click', () => select(t));
-      t.addEventListener('keydown', e => {
-        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-        if (to === undefined) return;
-        e.preventDefault();
-        select(tabs[(to + tabs.length) % tabs.length], true);
-      });
-    });
-    select(tabs[0]);
-  }
-
-  // ---------- Live schedule + lineup from /api/events ----------
-  const ALLOWED_ICONS = new Set(['mic', 'masks', 'search', 'camera', 'diya', 'fire']);
-  const inferIcon = ev => {
-    if (ALLOWED_ICONS.has(ev.icon)) return ev.icon;
-    const s = `${ev.title} ${ev.category}`.toLowerCase();
-    if (/laugh|comedy|stand-?up|drama/.test(s)) return 'masks';
-    if (/beg|borrow|steal|scavenger/.test(s)) return 'search';
-    if (/photo|video|camera/.test(s)) return 'camera';
-    if (/bhajan|devotion|diya/.test(s)) return 'diya';
-    if (/bonfire|fire/.test(s)) return 'fire';
-    return 'mic';
-  };
-  const svgIcon = (name, cls) => {
-    const id = ALLOWED_ICONS.has(name) ? name : 'mic';
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    if (cls) svg.setAttribute('class', cls);
-    svg.setAttribute('viewBox', '0 0 48 48');
-    svg.setAttribute('aria-hidden', 'true');
-    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', `#ic-${id}`);
-    svg.append(use);
-    return svg;
-  };
-  const inferWeek = ev => {
-    if (ev.week === 'week1' || ev.week === 'week2') return ev.week;
-    const d = (ev.start || '').slice(0, 10);
-    if (d >= '2026-12-12' && d <= '2026-12-19') return 'week1';
-    if (d >= '2026-12-20' && d <= '2026-12-28') return 'week2';
-    return '';
-  };
-  const inferTier = ev => {
-    if (ev.tier === 'major' || ev.tier === 'minor') return ev.tier;
-    return /awaaz|laugh tank/i.test(ev.title || '') ? 'major' : 'minor';
-  };
-
-  const majorCard = (ev, idx) => {
-    const ic = inferIcon(ev);
-    const bits = CS.dayBits(ev.start);
-    const color = ic === 'masks' || idx % 2 === 1 ? 'c-gold' : 'c-crimson';
-    return h('button', {
-      type: 'button',
-      class: `major ${color} reveal`,
-      'aria-haspopup': 'dialog',
-      on: { click: () => CS.openEvent(ev) },
-    },
-      ev.image ? h('div', { class: 'major-poster' }, CS.img(ev.image, { alt: `${ev.title} poster` })) : null,
-      h('div', { class: 'major-copy' },
-        h('time', { class: 'mdate', datetime: (ev.start || '').slice(5, 10) }, h('b', { text: bits.d }), h('span', { text: bits.mo })),
-        svgIcon(ic, 'm-ic'),
-        h('h5', { text: ev.title }),
-        ev.summary ? h('p', { class: 'cat', text: ev.summary }) : null,
-        ev.quote ? h('p', { class: 'quote', text: `“${ev.quote}”` }) : null,
-        h('span', { class: 'sched-meta', text: `${CS.fmtTime(ev.start)}${ev.venue ? ' · ' + ev.venue : ''} · Details →` })));
-  };
-
-  const minorCard = (ev, idx) => {
-    const ic = inferIcon(ev);
-    const bits = CS.dayBits(ev.start);
-    const color = ic === 'camera' || ic === 'fire' || idx % 2 === 1 ? 'c-orange' : 'c-green';
-    return h('button', {
-      type: 'button',
-      class: `minor ${color} reveal`,
-      'aria-haspopup': 'dialog',
-      on: { click: () => CS.openEvent(ev) },
-    },
-      ev.image ? h('div', { class: 'minor-thumb' }, CS.img(ev.image, { alt: `${ev.title} poster` })) : null,
-      h('div', { class: 'minor-copy' },
-        h('div', { class: 'minor-top' },
-          h('time', { class: 'ndate', datetime: (ev.start || '').slice(5, 10) }, h('b', { text: bits.d }), h('span', { text: bits.mo })),
-          svgIcon(ic, 'n-ic')),
-        h('h5', { text: ev.title }),
-        ev.summary ? h('p', { text: ev.summary }) : null,
-        h('div', { class: 'minor-tags' },
-          ev.teamEvent ? h('span', { class: 'pill', text: 'Team event' }) : null,
-          h('span', { class: 'sched-time', text: `${CS.fmtTime(ev.start)} · Details →` }))));
-  };
-
-  function renderPanel(panelEl, heading, sub, list) {
-    if (!panelEl || !list.length) return;
-    const ordered = [...list].sort((a, b) => a.startMs - b.startMs);
-    const majors = ordered.filter(e => inferTier(e) === 'major');
-    const minors = ordered.filter(e => inferTier(e) !== 'major');
-    const nodes = [h('h3', { class: 'imm-title' }, heading, h('span', { text: sub }))];
-    if (majors.length) {
-      nodes.push(h('h4', { class: 'tier-h' }, h('span', { class: 'dot dot-crimson' }), 'Major events'));
-      nodes.push(h('div', { class: 'majors' }, majors.map(majorCard)));
-    }
-    if (minors.length) {
-      nodes.push(h('h4', { class: 'tier-h' }, h('span', { class: 'dot dot-green' }), 'Minor events'));
-      nodes.push(h('div', { class: 'minors' }, minors.map(minorCard)));
-    }
-    panelEl.replaceChildren(...nodes);
-    CS.reveal(panelEl);
-  }
+  const setText = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+  const festHref = f => (f.slug === 'carpe-diem' ? '/carpe-diem' : `/fest?s=${encodeURIComponent(f.slug)}`);
 
   (async () => {
-    let events = [];
-    try { events = (await api('/api/events')).events || []; }
-    catch { return; } // keep static fallback intact if offline
-    if (!events.length) return;
-
-    const first = events.filter(e => inferWeek(e) === 'week1');
-    const second = events.filter(e => inferWeek(e) === 'week2');
-    renderPanel(document.getElementById('panel-first'), 'Week 1', 'December 12 – 18', first);
-    renderPanel(document.getElementById('panel-second'), 'Week 2', 'December 21 – 27', second);
-
-    // Connect lineup cards to matching events so clicking a lineup card opens its event modal
-    const byTitle = new Map();
-    for (const ev of [...events].sort((a, b) => a.startMs - b.startMs)) {
-      const k = (ev.title || '').trim().toLowerCase();
-      if (!byTitle.has(k)) byTitle.set(k, []);
-      byTitle.get(k).push(ev);
+    let data;
+    try { data = await api('/api/home'); }
+    catch {
+      const evGrid = document.getElementById('home-events-grid');
+      if (evGrid) evGrid.replaceChildren(h('p', { class: 'empty' }, 'Could not load upcoming events right now. ', h('a', { href: '/events', text: 'Browse events →' })));
+      return;
     }
-    for (const card of document.querySelectorAll('#lineup .stage-card')) {
-      const title = (card.querySelector('h3')?.textContent || '').trim().toLowerCase();
-      const group = byTitle.get(title);
-      if (!group || !group.length) continue;
-      const whenEl = card.querySelector('.when');
-      if (whenEl) {
-        whenEl.textContent = group.map(e => {
-          const b = CS.dayBits(e.start);
-          return `${b.mo.slice(0, 1)}${b.mo.slice(1).toLowerCase()} ${b.d}`;
-        }).join(' · ');
+
+    const { site, fests = [], announcements = [], events = [], photos = [] } = data;
+
+    if (site) {
+      setText('cs-hero-eyebrow', site.heroEyebrow);
+      setText('cs-hero-title', site.heroTitle);
+      setText('cs-hero-tagline', site.heroTagline);
+      setText('cs-hero-lead', site.heroLead);
+      setText('cs-hero-primary', site.heroPrimaryText);
+      setText('cs-hero-secondary', site.heroSecondaryText);
+      setText('about-kicker', site.aboutKicker);
+      setText('about-title', site.aboutTitle);
+      setText('about-body', site.aboutBody);
+      setText('about-hype', site.hypeLine);
+      setText('lead-name', site.leadName);
+      setText('lead-role', site.leadRole);
+      setText('lead-note', site.leadNote);
+      const footLead = document.getElementById('foot-lead');
+      if (footLead && site.leadName) {
+        footLead.replaceChildren('Under the leadership of ', h('b', { text: site.leadName }), `, ${site.leadRole || 'General Secretary, The Cultural Section'}.`);
       }
-      const pick = group.find(e => e.status !== 'earlier') || group[0];
-      const posterImg = card.querySelector('.stage-poster img');
-      if (posterImg && pick.image) posterImg.src = pick.image;
-      card.classList.add('clickable');
-      card.setAttribute('tabindex', '0');
-      card.setAttribute('role', 'button');
-      card.setAttribute('aria-haspopup', 'dialog');
-      card.addEventListener('click', () => CS.openEvent(pick));
-      card.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); CS.openEvent(pick); }
-      });
+    }
+
+    // Featured fest spotlight (Carpe Diem or admin-selected fest)
+    const featured = (site?.featuredFestSlug && fests.find(f => f.slug === site.featuredFestSlug))
+      || fests.find(f => f.featured)
+      || fests[0];
+    const spotSec = document.getElementById('fest-spotlight');
+    if (featured && spotSec) {
+      const href = festHref(featured);
+      const img = document.getElementById('spot-banner');
+      if (img && featured.banner) {
+        img.src = featured.banner;
+        img.alt = `${featured.name} banner`;
+      }
+      const imgLink = document.getElementById('spot-link-img');
+      if (imgLink) imgLink.href = href;
+      setText('spot-kicker', `Flagship Festival${featured.datesLabel ? ' · ' + featured.datesLabel : ''}`);
+      setText('spot-title', featured.name);
+      const tagParts = [featured.tagline, featured.subtitle].filter(Boolean);
+      setText('spot-tag', tagParts.join(' · '));
+      setText('spot-desc', featured.description);
+      const cta = document.getElementById('spot-cta');
+      if (cta) { cta.href = href; cta.textContent = `Explore ${featured.name} →`; }
+      const sched = document.getElementById('spot-sched');
+      if (sched) {
+        sched.href = featured.slug === 'carpe-diem' ? '/carpe-diem#schedule' : `${href}#fest-events`;
+      }
+      const secBtn = document.getElementById('cs-hero-secondary');
+      if (secBtn) {
+        secBtn.href = href;
+        if (!site?.heroSecondaryText || site.featuredFestSlug !== 'carpe-diem') secBtn.textContent = `Explore ${featured.name} →`;
+      }
+      const weeks = document.getElementById('spot-weeks');
+      if (weeks) {
+        const chips = [];
+        if (featured.week1Label) chips.push(h('span', { class: 'spot-chip' }, h('b', { text: featured.week1Label }), ' ', featured.week1Dates || ''));
+        if (featured.week2Label) chips.push(h('span', { class: 'spot-chip' }, h('b', { text: featured.week2Label }), ' ', featured.week2Dates || ''));
+        weeks.replaceChildren(...chips);
+        weeks.hidden = !chips.length;
+      }
+      const others = fests.filter(f => f.id !== featured.id);
+      const otherWrap = document.getElementById('other-fests');
+      if (otherWrap && others.length) {
+        otherWrap.hidden = false;
+        otherWrap.replaceChildren(
+          h('span', { class: 'other-fests-label', text: 'More from The Cultural Section:' }),
+          ...others.map(f => h('a', { class: 'chip-btn', href: festHref(f) }, f.name, f.datesLabel ? h('span', { class: 'n', text: f.datesLabel }) : null))
+        );
+      }
+    } else if (spotSec && !fests.length) {
+      spotSec.hidden = true;
+    }
+
+    // Announcements
+    const newsSec = document.getElementById('home-news');
+    const newsGrid = document.getElementById('news-grid');
+    if (newsSec && newsGrid && announcements.length) {
+      newsSec.hidden = false;
+      newsGrid.replaceChildren(...announcements.map(a => h('article', { class: 'news-card reveal' },
+        h('span', { class: 'news-date', text: a.date }),
+        h('h3', { text: a.title }),
+        a.body ? h('p', { text: a.body }) : null)));
+      CS.reveal(newsSec);
+    }
+
+    // Upcoming & ongoing events
+    const evGrid = document.getElementById('home-events-grid');
+    if (evGrid) {
+      if (events.length) {
+        evGrid.replaceChildren(...events.map(CS.eventCard));
+        CS.reveal(evGrid);
+      } else {
+        evGrid.replaceChildren(h('p', { class: 'empty' }, 'No upcoming events announced yet — check ', h('a', { href: '/carpe-diem', text: 'Carpe Diem' }), ' or ', h('a', { href: '/events', text: 'earlier events' }), '.'));
+      }
+    }
+
+    // Gallery strip
+    const galSec = document.getElementById('home-gallery');
+    const galGrid = document.getElementById('home-gal-grid');
+    if (galSec && galGrid && photos.length) {
+      galSec.hidden = false;
+      const top = photos.slice(0, 4);
+      galGrid.replaceChildren(...top.map((p, i) => CS.photoTile(p, top, i)));
+      CS.reveal(galSec);
     }
   })();
 })();

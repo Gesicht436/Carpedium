@@ -12,7 +12,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const OUT = path.join(ROOT, 'dist');
-const SITE = 'Carpe Diem · IIT Patna';
+const SITE = 'The Cultural Section · IIT Patna';
 
 const SITECFG = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'site.json'), 'utf8'));
 const fillSite = h => h.replace(/\{\{site\.(\w+)\}\}/g, (_, k) => esc(SITECFG[k] ?? ''));
@@ -67,7 +67,7 @@ function build() {
     const layout = layouts[meta.layout || 'default'];
     if (!layout) throw new Error(`${file}: unknown layout "${meta.layout}"`);
     const isHome = out === 'index.html';
-    const title = isHome ? 'Carpe Diem — Seize the Moment · IIT Patna Cultural Festival' : `${meta.title} · ${SITE}`;
+    const title = isHome ? 'The Cultural Section · IIT Patna — Campus Culture & Carpe Diem' : `${meta.title} · ${SITE}`;
     const scripts = (meta.scripts || '').split(',').map(s => s.trim()).filter(Boolean)
       .map(s => `<script src="/js/${s}.js" defer></script>`).join('\n');
     const styles = (meta.styles || '').split(',').map(s => s.trim()).filter(Boolean)
@@ -75,7 +75,8 @@ function build() {
     let html = layout
       .replace('{{content}}', () => body)
       .replace(/\{\{title\}\}/g, () => esc(title))
-      .replace(/\{\{description\}\}/g, () => esc(meta.description || 'Carpe Diem — the IIT Patna cultural festival by Cultural Section. Six stages, countless talents, one vibe.'))
+      .replace(/\{\{ogImage\}\}/g, () => esc(meta.image || '/logo.jpg'))
+      .replace(/\{\{description\}\}/g, () => esc(meta.description || 'The Cultural Section at IIT Patna — music, dance, poetry, drama, stand-up comedy, and flagship campus festivals like Carpe Diem.'))
       .replace('{{robots}}', () => (meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : ''))
       .replace('{{styles}}', () => styles)
       .replace('{{scripts}}', () => scripts)

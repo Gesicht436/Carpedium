@@ -50,11 +50,14 @@
   async function route() {
     try {
       let id = params.get('f');
+      const forceChoose = params.get('choose') === '1';
       if (!id) {
-        const { forms } = await CS.api('/api/forms');
+        const [{ forms }, siteData] = await Promise.all([CS.api('/api/forms'), CS.api('/api/site').catch(() => ({}))]);
         if (!forms.length) return message('No open forms', 'Nothing is accepting registrations right now. Check the events page or announcements.');
-        if (forms.length > 1) return chooser(forms);
-        id = forms[0].id;
+        const clubId = siteData?.site?.clubFormId;
+        if (!forceChoose && clubId && forms.some(f => f.id === clubId)) id = clubId;
+        else if (forms.length > 1) return chooser(forms);
+        else id = forms[0].id;
       }
       await openForm(id);
     } catch (e) {
@@ -83,7 +86,7 @@
 
   async function openForm(id) {
     form = await CS.api(`/api/forms/${encodeURIComponent(id)}`);
-    document.title = `${form.title} · Cultural Section`;
+    document.title = `${form.title} · The Cultural Section`;
     const saved = loadDraft();
     answers = saved.answers && typeof saved.answers === 'object' ? saved.answers : {};
     buildSteps();

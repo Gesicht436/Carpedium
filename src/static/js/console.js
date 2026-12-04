@@ -32,13 +32,13 @@ const can = p => state.me.perms.includes(p);
 
 const PERM_LABELS = {
   events: 'Create & edit events', teams: 'Manage teams & members', forms: 'Create & edit forms', responses: 'View, export & delete responses', connections: 'Excel / Google Sheets connections',
-  news: 'Post & edit announcements', photos: 'Upload & manage photos', members: 'See & manage signed-up members', users: 'Manage team & roles',
+  news: 'Post & edit announcements', photos: 'Upload & manage photos', members: 'See & manage signed-up members', site: 'Edit website copy & manage fests', users: 'Manage team & roles',
 };
 const ROLES = {
-  'Owner (everything)': ['forms', 'responses', 'connections', 'news', 'photos', 'events', 'teams', 'members', 'users'],
-  'Editor': ['forms', 'responses', 'news', 'photos', 'events', 'teams'],
+  'Owner (everything)': ['forms', 'responses', 'connections', 'news', 'photos', 'events', 'teams', 'members', 'site', 'users'],
+  'Editor': ['forms', 'responses', 'news', 'photos', 'events', 'teams', 'site'],
   'Data manager': ['responses', 'connections', 'members'],
-  'Content manager': ['news', 'photos', 'events', 'teams'],
+  'Content manager': ['news', 'photos', 'events', 'teams', 'site'],
   'Responses viewer': ['responses'],
 };
 const roleOf = perms => Object.entries(ROLES).find(([, p]) => p.length === perms.length && p.every(x => perms.includes(x)))?.[0] || 'Custom';
@@ -95,6 +95,7 @@ const TABS = [
   ['teams', 'Teams', () => can('teams')],
   ['members', 'Members', () => can('members')],
   ['photos', 'Gallery', () => can('photos')],
+  ['site', 'Site & fests', () => can('site')],
   ['team', 'Team & roles', () => can('users')],
   ['account', 'My account', () => true],
 ];
@@ -506,7 +507,7 @@ const views = {
     const editor = ev => {
       const d = {
         title: '', summary: '', description: '', venue: '', category: '', start: '', end: '',
-        statusOverride: '', formId: '', image: '', photos: [], week: '', tier: '', teamEvent: false, quote: '', icon: '', capacity: 0,
+        statusOverride: '', formId: '', image: '', photos: [], fest: '', week: '', tier: '', teamEvent: false, quote: '', icon: '', capacity: 0,
         ...(ev ? structuredClone(ev) : {}),
       };
       d.photos = Array.isArray(d.photos) ? d.photos.map(p => ({ src: p.src, caption: p.caption || '' })) : [];
@@ -570,7 +571,11 @@ const views = {
           h('label', { class: 'lbl' }, 'Venue / platform', h('input', { maxlength: 120, value: d.venue, placeholder: 'e.g. IIT Patna Campus', oninput: e => d.venue = e.target.value })),
           h('label', { class: 'lbl' }, 'Category (optional)', h('input', { maxlength: 30, value: d.category, list: 'evcats', placeholder: 'e.g. Music', oninput: e => d.category = e.target.value }),
             h('datalist', { id: 'evcats' }, [...new Set(state.events.map(x => x.category).filter(Boolean))].map(c => h('option', { value: c })))),
-          h('label', { class: 'lbl' }, 'Festival week (landing schedule)',
+          h('label', { class: 'lbl' }, 'Fest / program (optional)',
+            h('select', { onchange: e => d.fest = e.target.value },
+              h('option', { value: '', selected: !d.fest }, 'Standalone Cultural Section event'),
+              (state.fests || []).map(f => h('option', { value: f.slug, selected: d.fest === f.slug }, f.name)))),
+          h('label', { class: 'lbl' }, 'Schedule week (for Carpe Diem / multi-week fests)',
             h('select', { onchange: e => d.week = e.target.value },
               [['', 'Standalone / not in weekly schedule tabs'], ['week1', 'Week 1 (Dec 12–18)'], ['week2', 'Week 2 (Dec 21–27)']]
                 .map(([v, t]) => h('option', { value: v, selected: (d.week || '') === v }, t)))),
@@ -608,6 +613,7 @@ const views = {
             h('strong', {}, ev.title),
             h('span', { class: 'chip ' + (ev.status === 'ongoing' ? 'on' : ev.status === 'upcoming' ? 'bad' : 'off') }, STATUS_LABEL[ev.status]),
             ev.statusOverride && h('span', { class: 'chip off' }, 'status pinned'),
+            ev.fest ? h('span', { class: 'chip on' }, (state.fests || []).find(f => f.slug === ev.fest)?.name || ev.fest) : h('span', { class: 'chip off' }, 'Club event'),
             ev.photos?.length ? h('span', { class: 'chip on' }, `${ev.photos.length} photo${ev.photos.length === 1 ? '' : 's'}`) : null,
             h('small', {}, `${ev.start.replace('T', ' ')}${ev.venue ? ' · ' + ev.venue : ''}`)),
           h('div', { class: 'actions' },
@@ -679,6 +685,117 @@ const views = {
             btn('Delete', confirmAct(`Delete the team "${t.name}" and its ${t.members.length} members?`, async () => { await api(`/api/admin/teams/${t.id}`, 'DELETE'); toast('Team deleted'); await refresh(); }), 'btn-danger'))))
           : h('p', { class: 'empty' }, 'No teams yet — create the first one below.')),
       slot);
+  },
+
+  site() {
+    const s = structuredClone(state.site || {});
+    const fests = state.fests || [];
+    const festSlot = h('div');
+    const saveSite = h('button', { class: 'btn btn-crimson', type: 'submit' }, 'Save website settings');
+
+    const siteForm = h('form', { class: 'card', onsubmit: act(async e => {
+      e.preventDefault(); saveSite.disabled = true;
+      try {
+        await api('/api/admin/site', 'PUT', s);
+        toast('Website settings saved'); await refresh();
+      } finally { saveSite.disabled = false; }
+    }) },
+      h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'Homepage & Cultural Section'), h('a', { class: 'btn btn-line', href: '/', target: '_blank', rel: 'noopener' }, 'Preview homepage ↗')),
+      h('p', { class: 'hint' }, 'Controls the main Cultural Section homepage (/), hero headline, leadership note, homepage fest spotlight, and which form opens when visitors click “Join us” in the top bar.'),
+      h('div', { class: 'grid2' },
+        h('label', { class: 'lbl' }, 'Organisation name', h('input', { required: true, maxlength: 80, value: s.orgName || '', oninput: e => s.orgName = e.target.value })),
+        h('label', { class: 'lbl' }, 'Hero eyebrow', h('input', { maxlength: 120, value: s.heroEyebrow || '', oninput: e => s.heroEyebrow = e.target.value })),
+        h('label', { class: 'lbl wide' }, 'Hero headline', h('input', { required: true, maxlength: 80, value: s.heroTitle || '', oninput: e => s.heroTitle = e.target.value })),
+        h('label', { class: 'lbl wide' }, 'Hero tagline', h('input', { maxlength: 160, value: s.heroTagline || '', oninput: e => s.heroTagline = e.target.value })),
+        h('label', { class: 'lbl wide' }, 'Hero intro text', h('textarea', { maxlength: 400, value: s.heroLead || '', oninput: e => s.heroLead = e.target.value })),
+        h('label', { class: 'lbl' }, 'Primary hero button label', h('input', { maxlength: 60, value: s.heroPrimaryText || '', oninput: e => s.heroPrimaryText = e.target.value })),
+        h('label', { class: 'lbl' }, 'Secondary hero button label', h('input', { maxlength: 60, value: s.heroSecondaryText || '', oninput: e => s.heroSecondaryText = e.target.value })),
+        h('label', { class: 'lbl' }, 'Main navbar “Join us” form',
+          h('select', { onchange: e => s.clubFormId = e.target.value },
+            h('option', { value: '', selected: !s.clubFormId }, 'Auto (Join Cultural Section)'),
+            state.forms.map(f => h('option', { value: f.id, selected: s.clubFormId === f.id }, f.title + (f.active ? '' : ' (closed)'))))),
+        h('label', { class: 'lbl' }, 'Homepage fest spotlight',
+          h('select', { onchange: e => s.featuredFestSlug = e.target.value },
+            h('option', { value: '', selected: !s.featuredFestSlug }, 'None (hide spotlight)'),
+            fests.map(f => h('option', { value: f.slug, selected: s.featuredFestSlug === f.slug }, f.name + (f.active ? '' : ' (hidden)'))))),
+        h('label', { class: 'lbl' }, 'About section kicker', h('input', { maxlength: 80, value: s.aboutKicker || '', oninput: e => s.aboutKicker = e.target.value })),
+        h('label', { class: 'lbl' }, 'About section heading', h('input', { maxlength: 140, value: s.aboutTitle || '', oninput: e => s.aboutTitle = e.target.value })),
+        h('label', { class: 'lbl wide' }, 'About section copy', h('textarea', { maxlength: 1200, value: s.aboutBody || '', oninput: e => s.aboutBody = e.target.value })),
+        h('label', { class: 'lbl' }, 'Highlight line', h('input', { maxlength: 120, value: s.hypeLine || '', oninput: e => s.hypeLine = e.target.value })),
+        h('label', { class: 'lbl' }, 'Lead name', h('input', { maxlength: 80, value: s.leadName || '', oninput: e => s.leadName = e.target.value })),
+        h('label', { class: 'lbl' }, 'Lead role', h('input', { maxlength: 120, value: s.leadRole || '', oninput: e => s.leadRole = e.target.value })),
+        h('label', { class: 'lbl wide' }, 'Leadership note', h('input', { maxlength: 300, value: s.leadNote || '', oninput: e => s.leadNote = e.target.value }))),
+      h('div', { class: 'actions', style: 'margin-top:14px' }, saveSite));
+
+    const festEditor = fest => {
+      const d = {
+        name: '', slug: '', eyebrow: 'The Cultural Section · IIT Patna presents', tagline: '', subtitle: '',
+        datesLabel: '', week1Label: 'Week 1', week1Dates: '', week2Label: 'Week 2', week2Dates: '',
+        banner: '', description: '', hypeLine: '', formId: '', active: true, featured: false,
+        ...(fest ? structuredClone(fest) : {}),
+      };
+      const bannerPrev = h('div', { class: 'imgprev' });
+      const drawBanner = () => bannerPrev.replaceChildren(...(d.banner
+        ? [h('img', { src: d.banner, alt: 'Banner preview' }), btn('Remove banner', () => { d.banner = ''; drawBanner(); }, 'btn-danger')]
+        : [h('span', { class: 'hint', text: 'No banner image yet — upload one to highlight this fest on the homepage and fest page.' })]));
+      drawBanner();
+      const bannerFile = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', onchange: act(async e => {
+        if (!e.target.files[0]) return;
+        d.banner = await uploadImage(e.target.files[0], 1800); e.target.value = ''; drawBanner(); toast('Banner added — save fest to publish');
+      }) });
+      const save = h('button', { class: 'btn btn-crimson', type: 'submit' }, fest ? 'Save fest' : 'Create fest');
+      return h('form', { class: 'card', onsubmit: act(async e => {
+        e.preventDefault(); save.disabled = true;
+        try {
+          await api(fest ? `/api/admin/fests/${fest.id}` : '/api/admin/fests', fest ? 'PUT' : 'POST', d);
+          toast(fest ? 'Fest saved' : 'Fest created'); await refresh();
+        } finally { save.disabled = false; }
+      }) },
+        h('div', { class: 'bar' }, h('h2', { class: 'display' }, fest ? `Edit ${fest.name}` : 'Add future fest / series'), fest && btn('Cancel', () => festSlot.replaceChildren(festEditor()))),
+        h('div', { class: 'grid2' },
+          h('label', { class: 'lbl' }, 'Fest name', h('input', { required: true, maxlength: 80, value: d.name, placeholder: 'e.g. Carpe Diem or Spring Cultural Fest', oninput: e => d.name = e.target.value })),
+          h('label', { class: 'lbl' }, 'URL slug (lowercase, dashes)', h('input', { maxlength: 40, value: d.slug, placeholder: 'auto from name, e.g. carpe-diem', oninput: e => d.slug = e.target.value })),
+          h('label', { class: 'lbl wide' }, 'Eyebrow', h('input', { maxlength: 120, value: d.eyebrow, oninput: e => d.eyebrow = e.target.value })),
+          h('label', { class: 'lbl' }, 'Tagline', h('input', { maxlength: 120, value: d.tagline, placeholder: 'e.g. Seize the Moment', oninput: e => d.tagline = e.target.value })),
+          h('label', { class: 'lbl' }, 'Dates label', h('input', { maxlength: 80, value: d.datesLabel, placeholder: 'e.g. December 12 – 27, 2026', oninput: e => d.datesLabel = e.target.value })),
+          h('label', { class: 'lbl wide' }, 'Subtitle', h('input', { maxlength: 160, value: d.subtitle, oninput: e => d.subtitle = e.target.value })),
+          h('label', { class: 'lbl' }, 'Week 1 label', h('input', { maxlength: 40, value: d.week1Label, oninput: e => d.week1Label = e.target.value })),
+          h('label', { class: 'lbl' }, 'Week 1 dates', h('input', { maxlength: 60, value: d.week1Dates, oninput: e => d.week1Dates = e.target.value })),
+          h('label', { class: 'lbl' }, 'Week 2 label', h('input', { maxlength: 40, value: d.week2Label, oninput: e => d.week2Label = e.target.value })),
+          h('label', { class: 'lbl' }, 'Week 2 dates', h('input', { maxlength: 60, value: d.week2Dates, oninput: e => d.week2Dates = e.target.value })),
+          h('label', { class: 'lbl wide' }, 'Description', h('textarea', { maxlength: 2000, value: d.description, oninput: e => d.description = e.target.value })),
+          h('label', { class: 'lbl' }, 'Hype line (optional)', h('input', { maxlength: 120, value: d.hypeLine, oninput: e => d.hypeLine = e.target.value })),
+          h('label', { class: 'lbl' }, 'Fest registration form (optional)',
+            h('select', { onchange: e => d.formId = e.target.value },
+              h('option', { value: '', selected: !d.formId }, 'None / browse open forms'),
+              state.forms.map(f => h('option', { value: f.id, selected: d.formId === f.id }, f.title)))),
+          h('div', { class: 'lbl wide' }, 'Banner image', bannerFile, bannerPrev),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!d.featured, onchange: e => d.featured = e.target.checked }), 'Feature as homepage spotlight'),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.active !== false, onchange: e => d.active = e.target.checked }), 'Visible on website')),
+        h('div', { class: 'actions', style: 'margin-top:14px' }, save));
+    };
+    festSlot.replaceChildren(festEditor());
+
+    return h('div', {},
+      siteForm,
+      h('section', { class: 'card' },
+        h('div', { class: 'bar' }, h('h2', { class: 'display' }, 'Fests & flagship programs')),
+        h('p', { class: 'hint' }, 'Carpe Diem and any future festivals managed by The Cultural Section. Link events to a fest in the Events tab.'),
+        fests.length ? fests.map(f => {
+          const count = (state.events || []).filter(ev => ev.fest === f.slug).length;
+          const url = f.slug === 'carpe-diem' ? '/carpe-diem' : `/fest?s=${encodeURIComponent(f.slug)}`;
+          return h('div', { class: 'item' },
+            h('div', {},
+              h('strong', {}, f.name),
+              h('span', { class: 'chip ' + (f.active ? 'on' : 'off') }, f.active ? 'Live' : 'Hidden'),
+              (s.featuredFestSlug === f.slug || f.featured) && h('span', { class: 'chip bad' }, 'Homepage spotlight'),
+              h('small', {}, `${url} · ${f.datesLabel || 'Dates TBA'} · ${count} sub-event${count === 1 ? '' : 's'}`)),
+            h('div', { class: 'actions' },
+              h('a', { class: 'btn btn-line', href: url, target: '_blank', rel: 'noopener' }, 'Open ↗'),
+              btn('Edit', () => { festSlot.replaceChildren(festEditor(f)); festSlot.scrollIntoView({ behavior: 'smooth' }); }),
+              btn('Delete', confirmAct(`Delete "${f.name}"? Its sub-events will become standalone club events.`, async () => { await api(`/api/admin/fests/${f.id}`, 'DELETE'); toast('Fest deleted'); await refresh(); }), 'btn-danger')));
+        }) : h('p', { class: 'empty' }, 'No fests yet — create one below.')),
+      festSlot);
   },
 
   account() {

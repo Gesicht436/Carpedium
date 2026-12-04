@@ -328,3 +328,49 @@ test('direct unauthenticated event registration & admin video upload with HTTP R
   const gal = await new Client().req('GET', '/api/gallery');
   assert.ok(gal.data.photos.some(p => p.src === 'https://cdn.example.com/clip.mp4' && p.kind === 'video'));
 });
+
+test('site & fests API: public read, admin site edit, fest CRUD, and event fest filtering', async () => {
+  const pub = new Client();
+  const s0 = await pub.req('GET', '/api/site');
+  assert.equal(s0.status, 200);
+  assert.equal(s0.data.site.orgName, 'The Cultural Section');
+  assert.ok(s0.data.fests.some(f => f.slug === 'carpe-diem'), 'carpe-diem fest is pre-seeded');
+
+  const cd = await pub.req('GET', '/api/fests/carpe-diem');
+  assert.equal(cd.status, 200);
+  assert.equal(cd.data.fest.slug, 'carpe-diem');
+  assert.ok(cd.data.events.length >= 12);
+
+  // Unauthenticated admin site/fest edits rejected
+  assert.equal((await pub.mut('PUT', '/api/admin/site', { orgName: 'Hack' }, { Origin: base })).status, 401);
+
+  const a = new Client();
+  const login = await a.req('POST', '/api/admin/login', { username: process.env.ADMIN_USER || 'admin', password: process.env.ADMIN_PASSWORD }, { Origin: base });
+  assert.equal(login.status, 200);
+  a.csrf = login.data.csrf;
+
+  // Update homepage tagline & check /api/home reflects it
+  const upSite = await a.mut('PUT', '/api/admin/site', { ...s0.data.site, heroTagline: 'Updated Cultural Tagline' }, { Origin: base });
+  assert.equal(upSite.status, 200);
+  assert.equal((await pub.req('GET', '/api/home')).data.site.heroTagline, 'Updated Cultural Tagline');
+
+  // Create a future fest, attach an event to it, verify filtering, then delete
+  const mkFest = await a.mut('POST', '/api/admin/fests', { name: 'Monsoon Gala', slug: 'monsoon-gala', datesLabel: 'Aug 2027', active: true }, { Origin: base });
+  assert.equal(mkFest.status, 200);
+  const mkEv = await a.mut('POST', '/api/admin/events', { title: 'Rain Raga', start: '2027-08-15T18:00', fest: 'monsoon-gala' }, { Origin: base });
+  assert.equal(mkEv.status, 200);
+
+  const festView = await pub.req('GET', '/api/fests/monsoon-gala');
+  assert.equal(festView.status, 200);
+  assert.equal(festView.data.events.length, 1);
+  assert.equal(festView.data.events[0].title, 'Rain Raga');
+
+  const festFilter = await pub.req('GET', '/api/events?fest=monsoon-gala');
+  assert.equal(festFilter.data.events.length, 1);
+
+  assert.equal((await a.mut('DELETE', `/api/admin/fests/${mkFest.data.id}`, undefined, { Origin: base })).status, 200);
+  assert.equal((await pub.req('GET', '/api/fests/monsoon-gala')).status, 404);
+  // Rain Raga becomes a standalone club event instead of breaking
+  const gen = await pub.req('GET', '/api/events?fest=general');
+  assert.ok(gen.data.events.some(e => e.title === 'Rain Raga' && e.fest === ''));
+});

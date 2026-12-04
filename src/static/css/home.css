@@ -132,3 +132,49 @@
   .scroll-banner::before, .scroll-banner::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .lantern { animation: none; } }
+
+/* ---------- The Cultural Section homepage (/) ---------- */
+.back-link { color: var(--crimson); text-decoration: none; font-weight: 800; }
+.back-link:hover { text-decoration: underline; }
+.cs-hero { position: relative; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 24%, #521a2a 0%, var(--wine) 44%, var(--charcoal) 100%); padding: clamp(54px, 7vw, 96px) 0 clamp(120px, 14vw, 185px); }
+.cs-hero::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(130vw, 980px); aspect-ratio: 1; translate: -50% -50%; background: url(/img/mandala.svg) center / contain no-repeat; opacity: .12; filter: invert(1) sepia(1) saturate(3) hue-rotate(-10deg); pointer-events: none; }
+.cs-hero-in { position: relative; z-index: 3; display: grid; gap: clamp(14px, 2vw, 22px); justify-items: center; padding-top: 12px; }
+.cs-eyebrow { margin: 0; padding: 7px 18px; border-radius: 999px; border: 1.5px solid rgba(244, 163, 59, .6); background: rgba(251, 246, 236, .08); font: 700 clamp(11px, 1.3vw, 13px)/1.2 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.cs-title { margin: 0; font-size: clamp(2.5rem, 7vw, 5.2rem); line-height: 1.03; letter-spacing: .02em; color: #fff; text-shadow: 0 8px 28px rgba(0, 0, 0, .4); max-width: 18ch; }
+.cs-tagline { margin: 0; font: 400 clamp(1.7rem, 4.2vw, 3rem)/1.12 var(--script); color: var(--gold); }
+.cs-lead { margin: 0; max-width: 60ch; font-size: clamp(1.02rem, 1.5vw, 1.22rem); color: rgba(255, 255, 255, .92); }
+.cs-disciplines { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 6px 0 0; padding: 0; list-style: none; max-width: 780px; }
+.cs-disciplines li { padding: 7px 16px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .07); font: 700 12.5px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .92); }
+
+/* Carpe Diem flagship fest spotlight banner */
+.spotlight-sec { padding-top: clamp(30px, 4.5vw, 56px); }
+.spotlight { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 36px); align-items: center; padding: clamp(18px, 2.8vw, 28px); background: #fff; border: 3px solid var(--gold); border-radius: var(--r-lg); box-shadow: 10px 10px 0 var(--crimson); }
+.spotlight-media { display: block; border-radius: 14px; overflow: hidden; border: 2px solid var(--gold); background: var(--wine); box-shadow: 0 12px 28px rgba(58, 22, 30, .2); }
+.spotlight-media img { width: 100%; height: auto; display: block; transition: transform .5s var(--ease); }
+.spotlight-media:hover img { transform: scale(1.03); }
+.spotlight-body { display: grid; gap: 12px; align-content: center; min-width: 0; }
+.spot-kicker { margin: 0; font: 800 12.5px/1.2 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--crimson); }
+.spot-title { margin: 0; font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.05; color: var(--charcoal); }
+.spot-tag { margin: 0; font: 700 1.02rem/1.35 var(--body); color: var(--forest); }
+.spot-desc { margin: 0; color: var(--muted); }
+.spot-weeks { display: flex; flex-wrap: wrap; gap: 8px; }
+.spot-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: var(--parch-2); border: 1.5px solid var(--dusty); font-size: 13px; color: var(--charcoal); }
+.spot-chip b { color: var(--crimson); font-family: var(--display); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
+.spot-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.spot-actions .btn-line { border-color: var(--crimson); color: var(--crimson); }
+.other-fests { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; }
+.other-fests-label { font: 700 13px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* Announcements + home gallery preview */
+.news-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; }
+.news-card { display: grid; gap: 8px; align-content: start; padding: 18px 20px; background: #fff; border: 2px solid var(--dusty); border-left: 5px solid var(--crimson); border-radius: 14px; box-shadow: 5px 5px 0 var(--blush); }
+.news-date { font: 700 12px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--forest); }
+.news-card h3 { margin: 0; font: 800 1.15rem/1.25 var(--display); color: var(--charcoal); }
+.news-card p { margin: 0; color: var(--muted); font-size: .95rem; }
+.home-gal { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.home-gal figure { position: relative; margin: 0; aspect-ratio: 4 / 3; border-radius: var(--r-md); overflow: hidden; border: 2px solid var(--ink); background: var(--parch-2); }
+.home-gal button { all: unset; display: block; width: 100%; height: 100%; cursor: zoom-in; }
+.home-gal img, .home-gal video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease); }
+.home-gal figure:hover img, .home-gal figure:hover video { transform: scale(1.05); }
+.home-gal figcaption { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); background: var(--saffron); color: var(--ink); font-weight: 700; font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 2px solid var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+@media (max-width: 960px) { .spotlight { grid-template-columns: 1fr; } }

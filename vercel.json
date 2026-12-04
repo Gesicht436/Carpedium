@@ -72,8 +72,8 @@
   ],
   "redirects": [
     {
-      "source": "/form",
-      "destination": "/join",
+      "source": "/carpediem",
+      "destination": "/carpe-diem",
       "permanent": true
     }
   ]

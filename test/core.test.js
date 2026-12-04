@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { computedStatus, present, sortEvents, toMs } = require('../lib/events');
-const { checkNewPassword, httpsUrl, imageSrc, sniffMedia, cleanTeam, cleanEvent } = require('../lib/validate');
+const { checkNewPassword, httpsUrl, imageSrc, sniffMedia, cleanTeam, cleanEvent, cleanSite, cleanFest } = require('../lib/validate');
 const { sheetCell } = require('../lib/sheets');
 const { hashPassword, checkPassword, checkOrigin, safeEq } = require('../lib/auth');
 const { CSP } = require('../lib/http');
@@ -98,7 +98,7 @@ test('build output passes and has every page, header links and site.json tokens'
   assert.ok(build() >= 14);
   const dist = path.join(__dirname, '..', 'dist');
   const site = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'site.json'), 'utf8'));
-  for (const f of ['index.html', 'about.html', 'gallery.html', 'teams.html', 'events.html', 'code-of-conduct.html', 'join.html', 'me.html', 'privacy.html', 'console.html',
+  for (const f of ['index.html', 'carpe-diem.html', 'fest.html', 'about.html', 'gallery.html', 'teams.html', 'events.html', 'code-of-conduct.html', 'join.html', 'me.html', 'privacy.html', 'console.html',
     'events/upcoming.html', 'events/ongoing.html', 'events/earlier.html']) assert.ok(fs.existsSync(path.join(dist, f)), f);
   assert.ok(!fs.existsSync(path.join(dist, 'sponsors.html')), 'sponsors page removed');
   assert.match(fs.readFileSync(path.join(dist, 'console.html'), 'utf8'), /noindex/);
@@ -113,15 +113,18 @@ test('build output passes and has every page, header links and site.json tokens'
     assert.ok(html.includes(site.phone), 'site.phone present in footer');
   }
 
-  for (const link of ['/about', '/events', '/events/upcoming', '/events/ongoing', '/events/earlier', '/gallery', '/teams', '/code-of-conduct', 'id="nav-join"', 'id="nav-me"']) {
+  for (const link of ['/about', '/carpe-diem', '/events', '/events/upcoming', '/events/ongoing', '/events/earlier', '/gallery', '/teams', '/code-of-conduct', 'id="nav-join"', 'id="nav-me"']) {
     assert.ok(home.includes(link), `header/nav includes ${link}`);
   }
-  assert.ok(home.includes('>Register<'), 'header button shows Register');
+  assert.ok(home.includes('>Join us<'), 'header button shows Join us');
+  assert.ok(home.includes('The Cultural Section'), 'homepage is branded for The Cultural Section');
   assert.ok(home.includes('/img/posters/carpe-diem-banner.jpeg'), 'landing page includes Carpe Diem banner');
-  assert.ok(home.includes('Roshan') && home.includes('General Secretary, Cultural Section'));
+  assert.ok(home.includes('Roshan') && home.includes('General Secretary, The Cultural Section'));
   assert.ok(home.includes('Week 1') && home.includes('Week 2'));
-  assert.ok(!/hariom|immersion|bs course|the cultural section/i.test(home), 'home page free of legacy references');
-  assert.ok(!/hariom|immersion|bs course|hybrid|the cultural section/i.test(about), 'about page free of legacy references');
+  const carpe = fs.readFileSync(path.join(dist, 'carpe-diem.html'), 'utf8');
+  assert.ok(carpe.includes('Carpe Diem') && carpe.includes('Week 1') && carpe.includes('Week 2') && carpe.includes('The lineup'));
+  assert.ok(!/hariom|immersion|bs course/i.test(home), 'home page free of legacy references');
+  assert.ok(!/hariom|immersion|bs course|hybrid/i.test(about), 'about page free of legacy references');
   assert.match(about, /href="\/about" aria-current="page"/, 'about nav link marked current');
   const siteJs = fs.readFileSync(path.join(dist, 'js', 'site.js'), 'utf8');
   assert.match(siteJs, /nav-me/, 'site.js keeps #nav-me hidden when login is detached');
@@ -136,6 +139,7 @@ test('cleanEvent validates photos, week, tier, icon and capacity', () => {
     week: 'week1',
     tier: 'major',
     icon: 'mic',
+    fest: 'carpe-diem',
     teamEvent: false,
     capacity: 150,
     photos: [{ src: '/img/poetry-recital.webp', caption: 'Opening night' }, { src: '/photo/0123456789ab', caption: 'Stage' }],
@@ -143,6 +147,9 @@ test('cleanEvent validates photos, week, tier, icon and capacity', () => {
   assert.equal(ev.photos.length, 2);
   assert.equal(ev.week, 'week1');
   assert.equal(ev.tier, 'major');
+  assert.equal(ev.fest, 'carpe-diem');
+  assert.equal(present({ start: '2026-12-12T18:00', week: 'week1' }).fest, 'carpe-diem', 'legacy week events default to carpe-diem');
+  assert.throws(() => cleanEvent({ title: 'X', start: '2026-12-12T18:00', fest: 'Bad Slug!' }), /Invalid fest slug/);
   assert.equal(ev.capacity, 150);
   assert.throws(() => cleanEvent({ title: 'X', start: '2026-12-12T18:00', photos: [{ src: 'https://evil.example/a.jpg' }] }), /Invalid image/);
   assert.throws(() => cleanEvent({ title: 'X', start: '2026-12-12T18:00', week: 'week3' }), /Invalid festival week/);
@@ -185,4 +192,14 @@ test('seedDocs links Carpe Diem events to registration form and seeds 12 gallery
   assert.equal(seedDocs({ demo: true }).teams.length, 0);
   assert.ok(docs.events.every(e => e.formId === docs.forms[0].id));
   assert.ok(docs.events.every(e => e.start.endsWith('T18:00') && e.end.endsWith('T21:00')));
+});
+
+test('cleanSite and cleanFest validate inputs safely', () => {
+  const s = cleanSite({ orgName: 'The Cultural Section', heroTitle: 'The Cultural Section', featuredFestSlug: 'carpe-diem' });
+  assert.equal(s.id, 'main');
+  assert.equal(s.featuredFestSlug, 'carpe-diem');
+  assert.throws(() => cleanSite({ featuredFestSlug: 'bad slug!' }), /Invalid featured fest slug/);
+  const f = cleanFest({ name: 'Spring Utsav 2027' });
+  assert.equal(f.slug, 'spring-utsav-2027');
+  assert.throws(() => cleanFest({ name: 'X', slug: 'general' }), /reserved/);
 });
