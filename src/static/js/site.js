@@ -1,6 +1,7 @@
 // Shared front-end helpers for every public page: DOM builder, API client, date formatting, event cards + modal,
 // lightbox, header behaviour, reveal-on-scroll, count-up. Written without innerHTML for any server data, so content
 // that admins type can never become markup (and the CSP forbids inline script/style anyway).
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 (() => {
   'use strict';
   const CS = (window.CS = {});
