@@ -106,11 +106,27 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     return vid;
   };
 
-  // ---------- reveal on scroll ----------
+  // ---------- reveal on scroll (bidirectional on desktop, lightweight one-shot on mobile) ----------
+  const isMobile = matchMedia('(max-width: 900px)').matches;
   const io = 'IntersectionObserver' in window && !reduced
-    ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' })
+    ? new IntersectionObserver(es => es.forEach(e => {
+      if (isMobile) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      } else {
+        if (e.isIntersecting || e.boundingClientRect.top < innerHeight * 0.92) e.target.classList.add('in');
+        else e.target.classList.remove('in');
+      }
+    }), { rootMargin: '60px 0px -10px 0px', threshold: 0 })
     : null;
-  CS.reveal = (root = document) => root.querySelectorAll('.reveal:not(.in)').forEach(el => (io ? io.observe(el) : el.classList.add('in')));
+  CS.reveal = (root = document) => {
+    const els = root.querySelectorAll('.reveal');
+    els.forEach(el => {
+      if (!io) { el.classList.add('in'); return; }
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight * 0.95 && r.bottom > 0) el.classList.add('in');
+      io.observe(el);
+    });
+  };
 
   CS.countUp = el => {
     const to = Number(el.dataset.to || 0);

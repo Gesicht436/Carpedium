@@ -1,90 +1,11 @@
-/* Carpe Diem theme: loaded after site.css on every public page (layout.html only; the admin console and the
-   join / profile pages use the bare layout and keep their own look). Tokens first, then header, footer, CTA. */
-:root {
-  --crimson: #C81045; --crimson-deep: #9E0C36; --vermilion: #E51B45;
-  --emerald: #087A42; --forest: #155B37; --orange: #F07832; --gold: #F4A33B;
-  --lavender: #A66BC0; --dusty: #E9A6B9; --blush: #F6DCE5; --silver: #B8B8B8;
-  --parch: #FBF6EC; --parch-2: #F7EFE2; --parch-3: #EFE2CC;
-  --charcoal: #222222; --wine: #3A161E;
-  /* remap the legacy tokens so every older page picks up the palette */
-  --maroon: var(--wine); --saffron: var(--gold); --flame: var(--orange); --magenta: var(--vermilion);
-  --green: var(--emerald); --lav-soft: var(--blush); --ink: var(--charcoal); --line: var(--dusty); --muted: #5A4740;
-  --display: "Cinzel", Georgia, serif; --body: "Lora", Georgia, serif; --script: "Kaushan Script", "Brush Script MT", cursive;
+/* Carpe Diem & Fest accent overrides — harmonizes with the Royal Dark Cultural Maximalist HUD & base */
+.hash { color: var(--saffron); }
+.brand-iitp img, .logo-pill img { object-fit: contain; }
+.foot-crowd {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(80px, 10vw, 130px);
+  background: url(/img/crowd.svg) center bottom / auto 100% repeat-x;
+  opacity: 0.22;
+  pointer-events: none;
 }
-body { background: var(--parch); }
-.display, .sticker, .ev-date, .team-count, .pill-card .num, .rule::before, .date-chip, .stat b, .ev h3, .member h3, .brand-tag { font-stretch: 100%; }
-.display { font-weight: 700; line-height: 1.1; letter-spacing: .02em; }
-.hash { display: none; }
-.sec-title .out { color: var(--crimson); -webkit-text-stroke: 0; }
-.btn { font-family: var(--body); font-weight: 600; }
-.btn-ghost:hover { color: var(--crimson); }
-.chips { background: rgba(251, 246, 236, .96); }
-.skeleton { background: linear-gradient(100deg, var(--parch-2) 30%, var(--parch) 50%, var(--parch-2) 70%) 0 0 / 300% 100%; }
-
-/* ---------- header: parchment bar, official IIT Patna logo left, Cultural Section emblem right ---------- */
-.site-header { background: var(--parch); color: var(--charcoal); border-bottom: 3px solid var(--crimson); }
-.site-header.scrolled { box-shadow: 0 10px 28px rgba(58, 22, 30, .22); }
-.site-header .bar { gap: 14px; min-height: 72px; }
-.brand-iitp { flex: none; display: grid; place-items: center; height: 60px; padding: 3px 12px; background: #fff; border: 1.5px solid var(--dusty); border-radius: 999px; }
-.brand-iitp img, .logo-pill img { height: 100%; width: auto; max-width: none; object-fit: contain; } /* never recoloured or filtered */
-.brand-iitp img { height: 54px; }
-.brand-cs { flex: none; display: block; line-height: 0; }
-.brand-cs img { width: 56px; height: 56px; border-radius: 50%; background: #fff; }
-.links { flex: 1; justify-content: center; gap: 4px; }
-.links a:not(.btn) { border: 0; border-radius: 6px; padding: 8px 12px; font: 600 14px/1 var(--display); letter-spacing: .04em; color: var(--charcoal); }
-.links a:not(.btn):hover { background: var(--blush); color: var(--crimson); }
-.links a[aria-current=page]:not(.btn) { background: var(--crimson); color: #fff; }
-.nav-dd .dd-btn { border-color: var(--dusty); color: var(--charcoal); }
-.nav-dd .dd-btn:hover { background: var(--blush); color: var(--crimson); border-color: var(--crimson); }
-.nav-dd .dd-menu { background: var(--parch); border: 2px solid var(--crimson); box-shadow: 0 14px 28px rgba(58, 22, 30, .2); }
-.nav-dd .dd-menu a { font: 600 13.5px/1.2 var(--display); letter-spacing: .04em; color: var(--charcoal); }
-.nav-dd .dd-menu a:hover { background: var(--blush); color: var(--crimson); }
-.links .me.btn-ghost { border-color: var(--crimson); color: var(--crimson); }
-.menu-btn { border-color: var(--crimson); }
-.menu-btn span { background: var(--crimson); }
-@media (max-width: 1240px) {
-  .brand-cs { margin-left: auto; }
-  .links { position: absolute; background: var(--parch); border-bottom: 3px solid var(--crimson); justify-content: flex-start; }
-  .links a:not(.btn) { font-size: 17px; padding: 14px 18px; border: 1.5px solid var(--dusty); border-radius: 10px; background: #fff; }
-  .nav-dd .dd-menu { background: transparent; border: 0; box-shadow: none; }
-  .nav-dd .dd-menu a { font-size: 15px; padding: 11px 16px; background: var(--parch-2); }
-}
-@media (max-width: 640px) {
-  .site-header .bar { min-height: 58px; gap: 10px; }
-  .brand-iitp { height: 46px; padding-inline: 8px; }
-  .brand-iitp img { height: 40px; }
-  .brand-cs img { width: 44px; height: 44px; }
-}
-
-/* ---------- footer ---------- */
-.foot { position: relative; margin-top: clamp(64px, 8vw, 110px); background: linear-gradient(180deg, var(--charcoal), var(--wine)); color: #fff; padding: clamp(150px, 16vw, 210px) 0 24px; }
-.foot-crowd { position: absolute; inset: 0 0 auto; height: clamp(110px, 12vw, 170px); background: url(/img/crowd.svg) center bottom / auto 100% repeat-x; opacity: .9; transform: translateY(-1px); }
-.foot::before { content: ""; position: absolute; inset: -22px 0 auto; height: 24px; background: url(/img/torn.svg) 0 0 / 600px 24px repeat-x; transform: scaleY(-1); }
-.foot-grid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 32px; }
-.foot-logos { display: flex; align-items: center; gap: 16px; }
-.logo-pill { display: grid; place-items: center; height: 84px; padding: 4px 16px; background: #fff; border-radius: 999px; }
-.logo-pill img { height: 76px; }
-.cs-emblem img { width: 84px; height: 84px; border-radius: 50%; background: #fff; }
-.foot-script { margin: 14px 0 0; font: 400 clamp(2rem, 4vw, 2.8rem)/1 var(--script); color: var(--gold); }
-.foot-brand p { max-width: 46ch; color: var(--silver); margin: 10px 0 0; }
-.foot-brand .foot-lead { color: #fff; margin-bottom: 18px; }
-.foot-h { color: var(--gold); font-family: var(--display); font-stretch: 100%; letter-spacing: .08em; }
-.foot nav a { color: #fff; opacity: .9; }
-.foot nav a:hover { color: var(--gold); opacity: 1; }
-.foot-base { margin-top: 36px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .15); color: var(--silver); }
-@media (max-width: 800px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot-brand { grid-column: 1 / -1; } }
-
-/* ---------- CTA (inner pages) ---------- */
-.cta { margin-top: clamp(64px, 8vw, 110px); background: radial-gradient(ellipse at 50% 0, var(--wine), var(--charcoal) 75%); border-block: 3px solid var(--gold); text-align: center; }
-.cta-in { justify-items: center; }
-.cta h2 { font-family: var(--script); font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--gold); font-size: clamp(2.6rem, 8vw, 5.4rem); line-height: 1.1; }
-.cta p { color: rgba(255, 255, 255, .9); }
-.cta .cta-actions { justify-content: center; }
-.sticker { font-family: var(--display); font-stretch: 100%; }
-
-/* ---------- inner-page heroes: dark vignette instead of the old red grid ---------- */
-.page-hero { background-color: var(--wine); background-image: radial-gradient(ellipse at 20% 0, var(--crimson-deep), transparent 60%), linear-gradient(135deg, var(--charcoal), var(--wine)); }
-.page-hero::after { background: radial-gradient(circle at 14px 0, var(--wine) 13px, transparent 14px) 0 0 / 28px 14px repeat-x; }
-.page-hero h1 { letter-spacing: .03em; }
-.ghost { -webkit-text-stroke: 2px rgba(244, 163, 59, .22); }
-.scribble { stroke: var(--gold); }

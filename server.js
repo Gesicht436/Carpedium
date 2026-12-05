@@ -66,6 +66,10 @@ function createServer() {
     const p = new URL(req.url, 'http://local').pathname;
     if (API.test(p)) return handle(req, res);
     if (p === '/form') { res.writeHead(301, { Location: '/join' + new URL(req.url, 'http://local').search }); return res.end(); } // old sign-up link
+    if (p === '/_vercel/insights/script.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', ...SECURITY_HEADERS });
+      return res.end('/* local analytics stub */');
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
     serveStatic(req, res, p);
   });

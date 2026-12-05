@@ -1,12 +1,19 @@
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <div class="wrap bar">
-    <a class="brand-iitp" href="https://www.iitp.ac.in/" target="_blank" rel="noopener" aria-label="Indian Institute of Technology Patna (opens the institute website)">
-      <img src="/img/iitp-logo.webp" alt="Indian Institute of Technology Patna logo" width="46" height="58">
-    </a>
-    <nav class="links" id="site-nav" aria-label="Main">
+<header class="site-header" id="site-header">
+  <div class="hud-bar">
+    <div class="hud-brands">
+      <a class="brand-iitp" href="https://www.iitp.ac.in/" target="_blank" rel="noopener" aria-label="Indian Institute of Technology Patna (opens the institute website)">
+        <img src="/img/iitp-logo.webp" alt="Indian Institute of Technology Patna logo" width="44" height="56">
+      </a>
+      <a class="brand-cs" href="/" aria-label="The Cultural Section — home. IIT Patna">
+        <img src="/logo.jpg" alt="The Cultural Section emblem" width="48" height="48">
+        <span class="brand-word">The Cultural Section</span>
+      </a>
+    </div>
+
+    <nav class="links hud-pill" id="site-nav" aria-label="Main">
+      <a class="hud-urgent" href="/carpe-diem" data-nav="carpe-diem"><span class="live-dot" aria-hidden="true"></span><span>CARPE DIEM · DEC 12–27</span></a>
       <a href="/about" data-nav="about">About</a>
-      <a href="/carpe-diem" data-nav="carpe-diem">Carpe Diem</a>
       <div class="nav-dd">
         <a href="/events" data-nav="events">Events</a>
         <button class="dd-btn" type="button" aria-expanded="false" aria-label="Events submenu">▾</button>
@@ -20,12 +27,37 @@
       <a href="/gallery" data-nav="gallery">Gallery</a>
       <a href="/teams" data-nav="teams">Teams</a>
       <a href="/code-of-conduct" data-nav="conduct">Code of conduct</a>
+      <a class="me mobile-only-me" id="nav-me-mobile" href="/me" hidden></a>
+    </nav>
+
+    <div class="hud-actions">
       <a class="me" id="nav-me" href="/me" data-nav="me" hidden></a>
       <a class="btn btn-saffron join" id="nav-join" href="/join">Join us</a>
-    </nav>
-    <a class="brand-cs" href="/" aria-label="The Cultural Section — home. IIT Patna">
-      <img src="/logo.jpg" alt="The Cultural Section emblem" width="56" height="56">
-    </a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span></span><span></span><span></span></button>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span></span><span></span><span></span></button>
+    </div>
   </div>
 </header>
+
+<aside class="hud-rail hud-left" aria-label="Quick navigation">
+  <a class="rail-item" href="/" data-nav="home"><span class="rail-dot"></span><span class="rail-lbl">Home</span></a>
+  <a class="rail-item" href="/carpe-diem" data-nav="carpe-diem"><span class="rail-dot"></span><span class="rail-lbl">Carpe Diem</span></a>
+  <a class="rail-item" href="/events" data-nav="events"><span class="rail-dot"></span><span class="rail-lbl">Events</span></a>
+  <a class="rail-item" href="/gallery" data-nav="gallery"><span class="rail-dot"></span><span class="rail-lbl">Gallery</span></a>
+  <a class="rail-item" href="/teams" data-nav="teams"><span class="rail-dot"></span><span class="rail-lbl">Teams</span></a>
+  <a class="rail-item" href="/about" data-nav="about"><span class="rail-dot"></span><span class="rail-lbl">About</span></a>
+</aside>
+
+<aside class="hud-rail hud-right" aria-label="Social &amp; scroll">
+  <a class="rail-soc" href="{{site.instagram}}" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">IG</a>
+  <a class="rail-soc" href="{{site.whatsappChannel}}" target="_blank" rel="noopener" aria-label="WhatsApp Channel" title="WhatsApp Channel">WA</a>
+  <a class="rail-soc" href="{{site.leadLinkedin}}" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn">IN</a>
+  <a class="rail-soc" href="mailto:{{site.email}}" aria-label="Email" title="Email">@</a>
+  <span class="rail-pct" id="hud-scroll-pct" aria-hidden="true">00%</span>
+</aside>
+
+<nav class="hud-bottom" aria-label="Mobile quick navigation">
+  <a href="/" data-nav="home">Home</a>
+  <a href="/carpe-diem" data-nav="carpe-diem">Carpe Diem</a>
+  <a href="/events" data-nav="events">Events</a>
+  <a href="/gallery" data-nav="gallery">Gallery</a>
+</nav>
