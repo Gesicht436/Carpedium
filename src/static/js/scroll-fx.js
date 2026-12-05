@@ -181,33 +181,12 @@
     }
   }
 
-  // ---------- 4. Inertial Smooth Wheel Scroll (desktop fine pointer) ----------
-  let targetY = scrollY;
-  let smoothY = scrollY;
-  let wheelActive = false;
-
-  if (desktopFine && !reduced) {
-    document.documentElement.classList.add('is-lenis');
-    addEventListener('wheel', e => {
-      if (e.ctrlKey || document.querySelector('dialog[open]')) return;
-      const scroller = e.target.closest('.modal-card, [data-native-scroll]');
-      if (scroller) return;
-      e.preventDefault();
-      if (!wheelActive) { targetY = scrollY; smoothY = scrollY; }
-      const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
-      targetY = clamp(targetY + e.deltaY, 0, max);
-      wheelActive = true;
-    }, { passive: false });
-
-    addEventListener('scroll', () => {
-      if (!wheelActive) { targetY = scrollY; smoothY = scrollY; }
-    }, { passive: true });
-  }
+  // ---------- 4. Native compositor-thread scrolling (no wheel hijack) ----------
+  // Removing non-passive wheel interception lets the browser scroll on the compositor
+  // thread at full display refresh rate with zero 1-2 frame main-thread locks.
 
   // ---------- 5. Master Bidirectional Scroll & Scrub Loop ----------
   const kineticEls = [...document.querySelectorAll('[data-kinetic]')];
-  const varFontEls = [...document.querySelectorAll('[data-varfont]')];
-  const marqueeTracks = [...document.querySelectorAll('.marquee .track')];
   const track = document.getElementById('cd-scroll-track');
   const parallaxLayers = track ? [...track.querySelectorAll('[data-parallax]')] : [];
   const fogLayers = track ? [...track.querySelectorAll('[data-fog]')] : [];
@@ -228,7 +207,6 @@
 
   if (scrollCue) {
     scrollCue.addEventListener('click', () => {
-      wheelActive = false;
       document.getElementById('fest-spotlight')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     });
   }
@@ -240,10 +218,7 @@
     ['rgba(184, 124, 216, 0.15)', 'rgba(244, 163, 59, 0.12)'],
   ];
 
-  let prevY = scrollY;
   let lastFrameY = -1;
-  let vel = 0;
-  let pSmooth = 0;
   let auraBucket = -1;
   let cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   let cachedTrackTotal = track ? Math.max(1, track.offsetHeight - innerHeight) : 1;
@@ -254,32 +229,22 @@
   addEventListener('resize', refreshMetrics, { passive: true });
   addEventListener('load', refreshMetrics, { passive: true });
 
-  const frame = () => {
-    // 1. Inertial scroll step (write scrollY)
-    if (wheelActive) {
-      smoothY = lerp(smoothY, targetY, 0.12);
-      if (Math.abs(targetY - smoothY) < 0.6) {
-        smoothY = targetY;
-        wheelActive = false;
-      }
-      window.scrollTo(0, smoothY);
-    }
+  let scheduled = false;
+  const scheduleUpdate = () => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(update);
+  };
 
+  const update = () => {
+    scheduled = false;
     const curY = scrollY;
-    const delta = clamp(curY - prevY, -55, 55);
-    prevY = curY;
-    vel = lerp(vel, delta, 0.18);
-
-    // 2. Batch ALL DOM geometry reads before ANY DOM style writes (zero layout thrash)
-    const trackRect = track ? track.getBoundingClientRect() : null;
-    const pTarget = trackRect ? clamp(-trackRect.top / cachedTrackTotal) : 0;
-    const trackSettled = !track || Math.abs(pTarget - pSmooth) < 0.0005;
-
-    if (!wheelActive && curY === lastFrameY && Math.abs(vel) < 0.05 && trackSettled) {
-      requestAnimationFrame(frame);
-      return;
-    }
+    if (curY === lastFrameY) return;
     lastFrameY = curY;
+
+    // Batch ALL DOM geometry reads before ANY DOM style writes (zero layout thrash)
+    const trackRect = track ? track.getBoundingClientRect() : null;
+    const p = trackRect ? clamp(-trackRect.top / cachedTrackTotal) : 0;
 
     const ratio = clamp(curY / cachedMaxScroll);
     const homeSecRects = (homeSections.length && hudLeftItems.length)
@@ -287,15 +252,13 @@
       : null;
 
     let kineticRects = null;
-    let varFontRects = null;
     let timelineRect = null;
     if (desktopWidth && !reduced) {
       kineticRects = kineticEls.map(el => el.getBoundingClientRect());
-      varFontRects = varFontEls.map(el => el.getBoundingClientRect());
       if (timeline) timelineRect = timeline.getBoundingClientRect();
     }
 
-    // 3. Batch ALL DOM style writes
+    // Batch ALL DOM style writes
     if (progressBar) progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
     if (pctLabel) pctLabel.textContent = `${String(Math.round(ratio * 100)).padStart(2, '0')}%`;
 
@@ -322,18 +285,6 @@
         }
       }
 
-      // Velocity-reactive marquee (skew + speed modulation)
-      if (marqueeTracks.length && (Math.abs(vel) > 0.08 || Math.abs(delta) > 0.08)) {
-        const skew = clamp(vel * -0.18, -9, 9);
-        const rate = 1 + clamp(Math.abs(vel) * 0.08, 0, 2.8);
-        for (const t of marqueeTracks) {
-          t.style.transform = `skewX(${skew.toFixed(2)}deg)`;
-          if (t.getAnimations) {
-            for (const anim of t.getAnimations()) anim.playbackRate = vel < -1 ? -rate : rate;
-          }
-        }
-      }
-
       // Kinetic typography (skip off-screen)
       for (let i = 0; i < kineticEls.length; i++) {
         const rect = kineticRects[i];
@@ -351,16 +302,6 @@
         }
       }
 
-      // Variable-font width/weight scrub on Archivo headlines (skip off-screen)
-      for (let i = 0; i < varFontEls.length; i++) {
-        const r = varFontRects[i];
-        if (r.bottom < -80 || r.top > innerHeight + 80) continue;
-        const el = varFontEls[i];
-        const n = clamp((innerHeight - r.top) / (innerHeight + r.height));
-        el.style.setProperty('--vf-wdth', lerp(82, 122, n).toFixed(1));
-        el.style.setProperty('--vf-wght', Math.round(lerp(720, 900, n)));
-      }
-
       // Inner-page hero watermark parallax
       for (const ghost of pageGhosts) {
         const shift = clamp(curY / 420, 0, 1);
@@ -373,11 +314,8 @@
         timeline.style.setProperty('--tl-prog', tp.toFixed(3));
       }
 
-      // Lerp-smoothed homepage 3D stage track (skip when scrolled past)
-      if (track && trackRect && (trackRect.bottom > 0 || pSmooth < 1)) {
-        pSmooth = lerp(pSmooth, pTarget, 0.16);
-        const p = Math.abs(pTarget - pSmooth) < 0.0005 ? pTarget : pSmooth;
-
+      // Linear, 1:1 scroll-linked homepage 3D stage track (skip when scrolled past)
+      if (track && trackRect && trackRect.bottom > 0 && trackRect.top < innerHeight) {
         if (heroCopy) {
           const heroFade = clamp(1 - p / 0.2);
           heroCopy.style.opacity = heroFade.toFixed(3);
@@ -427,11 +365,11 @@
         }
       }
     }
-
-    requestAnimationFrame(frame);
   };
 
-  requestAnimationFrame(frame);
+  update();
+  addEventListener('scroll', scheduleUpdate, { passive: true });
+  addEventListener('resize', () => { refreshMetrics(); lastFrameY = -1; scheduleUpdate(); }, { passive: true });
 
   // ---------- 6. Stage-index floating cursor/focus preview (desktop fine pointer) ----------
   const stageIndex = document.getElementById('stage-index');

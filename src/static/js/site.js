@@ -110,13 +110,11 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   const isMobile = matchMedia('(max-width: 900px)').matches;
   const io = 'IntersectionObserver' in window && !reduced
     ? new IntersectionObserver(es => es.forEach(e => {
-      if (isMobile) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      } else {
-        if (e.isIntersecting || e.boundingClientRect.top < innerHeight * 0.92) e.target.classList.add('in');
-        else e.target.classList.remove('in');
+      if (e.isIntersecting || e.boundingClientRect.top < innerHeight * 0.95) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
       }
-    }), { rootMargin: '60px 0px -10px 0px', threshold: 0 })
+    }), { rootMargin: '80px 0px -10px 0px', threshold: 0 })
     : null;
   CS.reveal = (root = document) => {
     const els = root.querySelectorAll('.reveal');

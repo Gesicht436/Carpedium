@@ -1,25 +1,16 @@
 /* Maximalist UI layer: grain, hero vh-aware sizing, stage headline, Six Stages index, subpage hero & section polish, GPU perf */
 
-/* 1. Film grain (desktop >= 901px, no mix-blend-mode, no reduced motion) */
+/* 1. Film grain (desktop >= 901px, static to avoid periodic compositor stalls) */
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
   body::after {
     content: "";
     position: fixed;
-    inset: -60px;
+    inset: 0;
     z-index: 70;
     pointer-events: none;
     background: url(/img/grain.svg) 0 0 / 240px 240px;
-    opacity: 0.05;
-    animation: grainShift 0.9s steps(1) infinite;
+    opacity: 0.045;
   }
-}
-@keyframes grainShift {
-  0%   { transform: translate(0, 0); }
-  20%  { transform: translate(-18px, 12px); }
-  40%  { transform: translate(14px, -16px); }
-  60%  { transform: translate(-10px, -14px); }
-  80%  { transform: translate(16px, 10px); }
-  100% { transform: translate(0, 0); }
 }
 
 /* 2. Homepage hero tuning (prefixed body.home to beat home.css cascade) */
@@ -336,9 +327,15 @@ body.home .html-card,
 .ev,
 .badge-s,
 .hud-left .rail-item,
-.hud-right .rail-soc {
+.hud-right .rail-soc,
+.brand-pill,
+.nav-pill {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+.brand-pill,
+.nav-pill {
+  background: rgba(14, 13, 20, 0.92);
 }
 body.home .cs-disciplines li {
   background: rgba(20, 16, 24, 0.82);

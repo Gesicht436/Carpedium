@@ -82,6 +82,7 @@ function showLogin(msg = '') {
     } },
       h('img', { src: '/logo.jpg', alt: 'Cultural Section logo' }),
       h('h1', { class: 'display' }, 'Admin'),
+      h('p', { class: 'login-sub' }, 'The Cultural Section · IIT Patna'),
       user, pw, totpWrap, go, err,
       h('a', { href: '/', class: 'hint' }, '← Back to website'))));
   user.focus();
