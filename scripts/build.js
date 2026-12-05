@@ -49,6 +49,13 @@ function checkCsp(file, html) {
   if (problems.length) throw new Error(`${file}: ${problems.join(', ')} — not allowed by the Content-Security-Policy. Move it to a file in src/static.`);
 }
 
+const minifyCss = css => css
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ')
+  .replace(/\s*([{};,])\s*/g, '$1')
+  .replace(/;}/g, '}')
+  .trim();
+const BUNDLE_CSS = ['fonts.css', 'base.css', 'site.css', 'carpe.css', 'maximal.css'];
 function build() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
@@ -92,8 +99,11 @@ function build() {
   for (const f of walk(path.join(SRC, 'static'))) {
     const to = path.join(OUT, path.relative(path.join(SRC, 'static'), f));
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(f, to);
+    if (f.endsWith('.css')) fs.writeFileSync(to, minifyCss(read(f)));
+    else fs.copyFileSync(f, to);
   }
+  const bundle = BUNDLE_CSS.map(name => read(path.join(SRC, 'static', 'css', name))).join('\n');
+  fs.writeFileSync(path.join(OUT, 'css', 'bundle.css'), minifyCss(bundle));
   return pages.length;
 }
 
