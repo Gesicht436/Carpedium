@@ -1,0 +1,362 @@
+/* Maximalist UI layer: grain, hero vh-aware sizing, stage headline, Six Stages index, subpage hero & section polish, GPU perf */
+
+/* 1. Film grain (desktop >= 901px, no mix-blend-mode, no reduced motion) */
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  body::after {
+    content: "";
+    position: fixed;
+    inset: -60px;
+    z-index: 70;
+    pointer-events: none;
+    background: url(/img/grain.svg) 0 0 / 240px 240px;
+    opacity: 0.05;
+    animation: grainShift 0.9s steps(1) infinite;
+  }
+}
+@keyframes grainShift {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-18px, 12px); }
+  40%  { transform: translate(14px, -16px); }
+  60%  { transform: translate(-10px, -14px); }
+  80%  { transform: translate(16px, 10px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* 2. Homepage hero tuning (prefixed body.home to beat home.css cascade) */
+body.home .cs-title {
+  font-size: clamp(2.7rem, min(8.4vw, 12vh), 7.2rem);
+  line-height: 0.9;
+}
+body.home .cd-hero-copy {
+  padding-bottom: 92px;
+}
+body.home .cd-scroll-cue {
+  bottom: 12px;
+}
+@media (max-height: 800px) and (min-width: 901px) {
+  body.home .cs-disciplines {
+    display: none;
+  }
+  body.home .cd-hero-copy {
+    padding-bottom: 64px;
+  }
+}
+
+/* 3. Stage headline (fanned cards phase on homepage sticky stage) */
+.stage-head {
+  position: absolute;
+  top: clamp(82px, 12vh, 140px);
+  left: 0;
+  right: 0;
+  z-index: 6;
+  pointer-events: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: clamp(1.6rem, min(4.2vw, 7.4vh), 4rem);
+  line-height: 0.94;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0;
+  color: #fff;
+  will-change: transform, opacity, letter-spacing;
+}
+.stage-head .out {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--saffron);
+}
+@media (max-width: 900px) {
+  body.home .cd-hero-copy {
+    padding-inline: 18px;
+    padding-bottom: 108px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  body.home .cs-title {
+    font-size: clamp(1.85rem, 9.2vw, 3.2rem);
+    line-height: 0.94;
+    max-width: 100%;
+  }
+  body.home .cs-eyebrow {
+    max-width: 100%;
+    font-size: 10px;
+    padding: 5px 10px;
+    white-space: normal;
+    text-align: center;
+  }
+  body.home .cs-lead {
+    max-width: 100%;
+    font-size: 0.94rem;
+  }
+  body.home .cd-scroll-cue {
+    bottom: 78px;
+  }
+  body.home .fog-layer {
+    display: none;
+  }
+  body.home .stage-mandala {
+    animation: none;
+    opacity: 0.1;
+  }
+  .stage-head {
+    display: none;
+  }
+}
+
+/* 4. Six Stages index + cursor-tracking preview */
+.stages-sec {
+  position: relative;
+}
+.stage-index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.si-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(180px, 1.15fr) 1.4fr 32px;
+  gap: 20px;
+  align-items: center;
+  padding: clamp(18px, 2.4vw, 28px) 16px;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+}
+.stage-index li:first-child .si-row {
+  border-top: 1px solid var(--line);
+}
+.si-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(200, 16, 69, 0.28), rgba(229, 27, 69, 0.22), rgba(244, 163, 59, 0.18));
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.36s var(--ease);
+  z-index: 0;
+}
+.si-row > * {
+  position: relative;
+  z-index: 1;
+}
+.si-row:hover::before,
+.si-row:focus-visible::before {
+  transform: scaleY(1);
+}
+.si-row:focus-visible {
+  outline: 2px solid var(--saffron);
+  outline-offset: -2px;
+}
+.si-n {
+  font-size: 12px;
+  color: var(--saffron);
+  letter-spacing: 0.08em;
+}
+.si-t {
+  font-size: clamp(1.5rem, 3.4vw, 2.9rem);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.84);
+  transition: color 0.3s var(--ease), -webkit-text-stroke-color 0.3s var(--ease);
+}
+.si-row:hover .si-t,
+.si-row:focus-visible .si-t {
+  color: #fff;
+  -webkit-text-stroke-color: transparent;
+}
+.si-d {
+  font-size: 0.95rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.si-arrow {
+  font-size: 1.3rem;
+  color: var(--muted);
+  justify-self: end;
+  transition: transform 0.25s var(--ease), color 0.25s var(--ease);
+}
+.si-row:hover .si-arrow,
+.si-row:focus-visible .si-arrow {
+  transform: translate(4px, -4px);
+  color: var(--saffron);
+}
+
+.si-preview {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: clamp(200px, 18vw, 270px);
+  aspect-ratio: 4 / 5;
+  border-radius: 14px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 65;
+  opacity: 0;
+  clip-path: inset(12% 8% 12% 8% round 14px);
+  transition: opacity 0.25s var(--ease), clip-path 0.35s var(--ease);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #14101a;
+  will-change: transform, opacity;
+}
+.si-preview.is-vis {
+  opacity: 1;
+  clip-path: inset(0 0 0 0 round 14px);
+}
+.si-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.si-preview img.is-cur {
+  opacity: 1;
+}
+
+@media (hover: none), (max-width: 900px) {
+  .si-preview {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .si-row {
+    grid-template-columns: 36px 1fr 24px;
+    gap: 12px;
+    padding: 16px 8px;
+  }
+  .si-d {
+    display: none;
+  }
+  .si-t {
+    color: #fff;
+    -webkit-text-stroke: 0;
+  }
+}
+
+/* 5. Subpage heroes (stronger aurora, animated gradient hairline, uppercase display title, saffron-stroked ghost) */
+.page-hero {
+  padding: clamp(12px, 1.8vw, 20px) 0;
+  background:
+    radial-gradient(ellipse at 14% 0%, rgba(200, 16, 69, 0.44), transparent 54%),
+    radial-gradient(ellipse at 86% 10%, rgba(244, 163, 59, 0.28), transparent 48%),
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    #0e0d14;
+  background-size: auto, auto, 44px 44px, 44px 44px, auto;
+  overflow: hidden;
+}
+.page-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--crimson), var(--saffron), var(--crimson), transparent);
+  background-size: 200% 100%;
+  animation: heroHairline 6s linear infinite;
+  pointer-events: none;
+}
+@keyframes heroHairline {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.page-hero h1 {
+  font-size: clamp(1.9rem, min(4.2vw, 6.2vh), 3.4rem);
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+}
+.page-hero .ghost {
+  font-size: clamp(4.5rem, 13vw, 10rem);
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(244, 163, 59, 0.22);
+  opacity: 0.85;
+}
+
+/* 6. Section heads + kickers + /events filter pill hierarchy */
+.sec-head {
+  position: relative;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.sec-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: clamp(64px, 10vw, 120px);
+  height: 2px;
+  background: linear-gradient(90deg, var(--saffron), var(--crimson));
+}
+.kicker.mono::before {
+  content: "◆ ";
+  color: var(--saffron);
+}
+.chip-sep {
+  display: inline-block;
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+  margin: 0 4px;
+  align-self: center;
+  flex-shrink: 0;
+}
+.chips .chip-btn[aria-pressed="true"] {
+  background: rgba(244, 163, 59, 0.16);
+  border-color: var(--saffron);
+  color: var(--saffron);
+  box-shadow: 0 0 0 1px rgba(244, 163, 59, 0.25);
+}
+
+/* 7. Perf fixes (visually equivalent, no heavy filter chains or excessive backdrop-filter on animated/scrolling surfaces) */
+body.home .stage-bg-glow,
+body.home .fog-layer {
+  filter: none;
+}
+body.home .fog-5,
+body.home .fog-6 {
+  display: none;
+}
+body.home .stage-mandala {
+  background-image: url(/img/mandala-gold.svg);
+  filter: none;
+}
+body.home .cs-disciplines li,
+body.home .html-card,
+.ev,
+.badge-s,
+.hud-left .rail-item,
+.hud-right .rail-soc {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.home .cs-disciplines li {
+  background: rgba(20, 16, 24, 0.82);
+}
+body.home .html-card {
+  background: rgba(18, 15, 24, 0.92);
+}
+[data-varfont] {
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-hero::after {
+    animation: none;
+  }
+  .si-row::before,
+  .si-preview,
+  .si-preview img {
+    transition: none;
+  }
+}

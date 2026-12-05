@@ -47,7 +47,7 @@
         ]
       : [];
 
-    tabs.replaceChildren(...statusBtns, ...festBtns);
+    tabs.replaceChildren(...statusBtns, ...(festBtns.length ? [h('span', { class: 'chip-sep', 'aria-hidden': 'true' }), ...festBtns] : []));
 
     const grid = list => h('div', { class: 'ev-grid' }, list.map(CS.eventCard));
     if (view === 'all') {

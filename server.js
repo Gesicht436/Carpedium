@@ -14,7 +14,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif',
   '.mp4': 'video/mp4', '.webm': 'video/webm',
-  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.woff2': 'font/woff2',
 };
 const API = /^\/(api|export|photo)\//;
 
@@ -66,6 +66,10 @@ function createServer() {
     const p = new URL(req.url, 'http://local').pathname;
     if (API.test(p)) return handle(req, res);
     if (p === '/form') { res.writeHead(301, { Location: '/join' + new URL(req.url, 'http://local').search }); return res.end(); } // old sign-up link
+    if (p === '/_vercel/insights/script.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', ...SECURITY_HEADERS });
+      return res.end('/* local analytics stub */');
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
     serveStatic(req, res, p);
   });

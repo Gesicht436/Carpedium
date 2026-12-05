@@ -1,5 +1,5 @@
 /* /join and /me — a focused, one-task layout: slim bar, progress, one card at a time. Same red / saffron / ink language as the site. */
-body.jbody { background: var(--lav-soft); }
+body.jbody { background: var(--bg); color: var(--ink); }
 body.jbody { min-height: 100svh; }
 .jtop { position: sticky; top: 0; z-index: 30; background: var(--crimson); color: #fff; }
 .jtop-in { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; min-height: 56px; }
@@ -16,7 +16,7 @@ body.jbody { min-height: 100svh; }
 
 .jmain { display: grid; justify-items: center; align-content: start; padding: clamp(16px, 3vw, 40px) var(--gutter) 64px; outline: none; }
 .jload { color: var(--muted); }
-.jcard { width: min(100%, 760px); background: #fff; border: 2px solid var(--ink); border-radius: var(--r-lg); box-shadow: 8px 8px 0 var(--crimson); padding: clamp(20px, 4vw, 40px); min-width: 0; }
+.jcard { width: min(100%, 760px); background: var(--bg-card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 24px 60px rgba(0,0,0,.6); padding: clamp(20px, 4vw, 40px); min-width: 0; }
 .jcard.center { text-align: center; justify-items: center; }
 .jh { margin: 0 0 8px; font-size: clamp(1.7rem, 4.4vw, 2.8rem); overflow-wrap: anywhere; }
 .jlead { margin: 0 0 20px; color: var(--muted); font-size: 1.05rem; max-width: 56ch; }
@@ -35,7 +35,7 @@ body.jbody { min-height: 100svh; }
 .ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-weight: 600; font-size: 15px; }
 .ticks li { display: flex; gap: 10px; align-items: flex-start; }
 .ticks li::before { content: "✓"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--crimson); color: #fff; font-size: 13px; margin-top: 1px; }
-.gate-panel { background: var(--lav-soft); border: 2px solid var(--ink); border-radius: var(--r-md); padding: clamp(18px, 3vw, 28px); display: grid; gap: 14px; justify-items: center; text-align: center; }
+.gate-panel { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: var(--r-md); padding: clamp(18px, 3vw, 28px); display: grid; gap: 14px; justify-items: center; text-align: center; }
 .gate-panel h2 { margin: 0; font-family: var(--display); font-stretch: 112%; font-weight: 900; font-size: 1.4rem; }
 .gate-box { display: grid; justify-items: center; gap: 8px; min-height: 44px; width: 100%; }
 .gbtn { min-height: 44px; }
