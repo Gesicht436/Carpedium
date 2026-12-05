@@ -28,13 +28,6 @@
       setText('about-title', site.aboutTitle);
       setText('about-body', site.aboutBody);
       setText('about-hype', site.hypeLine);
-      setText('lead-name', site.leadName);
-      setText('lead-role', site.leadRole);
-      setText('lead-note', site.leadNote);
-      const footLead = document.getElementById('foot-lead');
-      if (footLead && site.leadName) {
-        footLead.replaceChildren('Under the leadership of ', h('b', { text: site.leadName }), `, ${site.leadRole || 'General Secretary, The Cultural Section'}.`);
-      }
     }
 
     // Featured fest spotlight (Carpe Diem or admin-selected fest)

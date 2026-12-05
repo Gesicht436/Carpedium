@@ -119,7 +119,7 @@ test('build output passes and has every page, header links and site.json tokens'
   assert.ok(home.includes('>Join us<'), 'header button shows Join us');
   assert.ok(home.includes('The Cultural Section'), 'homepage is branded for The Cultural Section');
   assert.ok(home.includes('/img/posters/carpe-diem-banner.jpeg'), 'landing page includes Carpe Diem banner');
-  assert.ok(home.includes('Roshan') && home.includes('General Secretary, The Cultural Section'));
+  assert.ok(!home.includes('Roshan') && home.includes('By Students, For Students'));
   assert.ok(home.includes('Week 1') && home.includes('Week 2'));
   const carpe = fs.readFileSync(path.join(dist, 'carpe-diem.html'), 'utf8');
   assert.ok(carpe.includes('Carpe Diem') && carpe.includes('Week 1') && carpe.includes('Week 2') && carpe.includes('The lineup'));
