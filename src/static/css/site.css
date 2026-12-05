@@ -796,9 +796,11 @@ dialog.lightbox > p { color: var(--ink); text-align: center; margin: 10px 0 0; }
   font-variation-settings: "wdth" var(--vf-wdth, 100), "wght" var(--vf-wght, 800);
   will-change: font-variation-settings;
 }
-.cs-word-clip { display: inline-block; overflow: hidden; vertical-align: bottom; }
-.cs-word-in { display: inline-block; animation: wordRise .75s var(--ease) both; animation-delay: var(--d, 0ms); }
-@keyframes wordRise { from { transform: translateY(110%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.cs-word { display: inline-block; white-space: nowrap; }
+.cs-char-clip { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .06em .015em .1em; margin: -.06em -.015em -.1em; }
+.cs-char { display: inline-block; animation: charRise .9s var(--ease) both; animation-delay: var(--d, 0ms);
+  background: linear-gradient(180deg, #fff 30%, #f4a33b 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes charRise { from { transform: translateY(115%) rotate(6deg); opacity: 0; } to { transform: none; opacity: 1; } }
 
 @keyframes hudDrop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
 .site-header { animation: hudDrop .65s var(--ease) both; }
